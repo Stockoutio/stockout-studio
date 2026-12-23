@@ -1,358 +1,87 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SCRUMBAG — a game by Stockout Studio</title>
-  <meta name="description" content="YOU ARE A CURSOR. A horde-survival bullet-heaven about clicking your way out of corporate-tech hell. Play the free browser alpha now and help shape the build." />
-  <meta property="og:title" content="SCRUMBAG — Stockout Studio" />
-  <meta property="og:description" content="You are a cursor. The Feed is hungry. A horde-survival bullet-heaven — free alpha playable now. Wishlist on Steam." />
-  <meta property="og:type" content="website" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:site" content="@stockoutio" />
-  <meta property="og:image" content="https://www.stockout.studio/og-image.jpg" />
-  <meta name="twitter:image" content="https://www.stockout.studio/og-image.jpg" />
-  <link rel="icon" type="image/png" href="favicon.png?v=2" />
-  <link rel="preload" as="font" type="font/ttf" href="fonts/PrStart.ttf" crossorigin />
-  <link rel="stylesheet" href="style.css" />
+<meta charset="utf-8">
+<title>Stunt Studio by Stockout Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A driving game with a pickup, an armchair and roads nobody finished building. Play it in your browser.">
+<meta name="theme-color" content="#0d0a0b">
+<link rel="canonical" href="https://www.stockout.studio/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stockout Studio">
+<meta property="og:url" content="https://www.stockout.studio/">
+<meta property="og:title" content="Stunt Studio">
+<meta property="og:description" content="A driving game with a pickup, an armchair and roads nobody finished building. Play it in your browser.">
+<meta property="og:image" content="https://www.stockout.studio/wall/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A pickup with an armchair in its bed, high in the evening sky">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@stockoutio">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/wall/films/hero.webp" as="image" type="image/webp" fetchpriority="high">
+<link rel="preload" href="/wall/fonts/stunt-poster.woff" as="font" type="font/woff" crossorigin>
+<script>if (/^#(exterior|top|pitch|roster|footage|playtest|feed|email|basement)$/.test(location.hash)) location.replace('/scrumbag/' + location.search + location.hash);</script>
+<link rel="stylesheet" href="/wall/wall.css">
 </head>
 <body>
-  <a class="skip-link" href="#main">skip to content</a>
-  <div class="crt-boot" id="crtBoot" aria-hidden="true"></div>
-  <div class="scanlines" aria-hidden="true"></div>
-  <div class="grain" aria-hidden="true"></div>
-  <div class="tracking" aria-hidden="true"></div>
-  <div class="vignette" aria-hidden="true"></div>
-  <div class="frame" aria-hidden="true"></div>
-  <canvas class="fx" id="fxCanvas" aria-hidden="true"></canvas>
-  <div class="stage" aria-hidden="true"><div class="stage-inner" id="stageInner"><img class="on" id="stageStill" src="media/descent/leg1-first.jpg" alt="" /><img id="stageStillB" src="media/descent/leg1-first.jpg" alt="" /></div></div>
-
-  <div class="cutflash" id="cutFlash" aria-hidden="true"></div>
-
-  <header class="topbar">
-    <div class="sys">&#9679; stockout.studio<span class="sysx">&nbsp;&mdash; SECURE SHELL &mdash; CH.SCRUMBAG &middot; <span data-clock>00:00</span></span></div>
-    <nav>
-      <button class="navtoggle" id="navToggle" aria-label="Open menu" aria-expanded="false">[ &#9776; ]</button>
-      <div class="navlinks" id="navLinks">
-        <a class="navlink" href="https://store.steampowered.com/app/4947120/Scrumbag/?utm_source=stockout.studio&amp;utm_campaign=wishlist&amp;utm_content=nav" target="_blank" rel="noopener">STEAM</a>
-        <a class="navlink" href="https://www.youtube.com/@stockoutio" target="_blank" rel="noopener">YOUTUBE</a>
-        <a class="navlink" href="https://www.tiktok.com/@stockoutstudios" target="_blank" rel="noopener">TIKTOK</a>
-        <a class="navlink" href="https://x.com/stockoutio" target="_blank" rel="noopener">TWITTER</a>
-      </div>
-      <button class="ostbtn" id="ostToggle" aria-pressed="false">&#9834; OST: OFF</button>
-      <span class="status-chip status-live">ALPHA &middot; PLAYABLE</span>
-      <a class="cmd" href="https://stockout.itch.io/scrumbag?utm_source=stockout.studio&amp;utm_campaign=alpha&amp;utm_content=topbar" target="_blank" rel="noopener">PLAY ALPHA &#9656;</a>
-    </nav>
-  </header>
-
-  <main id="main">
-    <section class="exterior" id="exterior" data-floor="EXT &middot; CLIFF FACE">
-      <div class="ext-inner">
-        <span class="kicker">// SITE SURVEY &mdash; EDGE OF THE FEED</span>
-        <h2 class="chroma" data-text="SCRUMBAG CORP HQ.">SCRUMBAG CORP HQ.</h2>
-        <p class="ext-sub">Eight floors bolted to a sheer cliff over the void. The elevator only goes down.</p>
-        <div class="live-embed">
-          <div class="trailer-bar pq-bar"><span class="live-dot" aria-hidden="true"></span><span class="t">POTATO_QUEST_ALPHA_0.0.1_LIVE</span></div>
-          <div class="trailer-frame pq-frame">
-            <button class="lite-yt" type="button" data-id="GgQsOqiwcGc" aria-label="Play the Potato Quest Alpha 0.0.1 livestream" style="background-image:url('https://i.ytimg.com/vi/GgQsOqiwcGc/maxresdefault.jpg')"><span class="lite-yt-play" aria-hidden="true"></span></button>
-          </div>
-        </div>
-        <a class="scroll-cue" id="scrollCue" href="#top" aria-label="Scroll to enter the building">SCROLL TO ENTER &#9660;</a>
-      </div>
-    </section>
-
-    <div class="transit" data-leg="1" aria-hidden="true"></div>
-
-    <section class="hero" id="top">
-      <div class="hero-content room-box" data-floor="FL.07 &middot; ONBOARDING">
-        <span class="kicker">// EMPLOYEE ONBOARDING</span>
-        <div class="hero-reveal">
-          <h1 class="chroma" data-text="YOU ARE A CURSOR.">YOU ARE A CURSOR.<br /><span class="alert">THE FEED IS HUNGRY.</span></h1>
-          <p class="hero-sub">A horde-survival bullet-heaven about clicking your way out of corporate-tech hell.</p>
-          <div class="hero-trailer">
-            <div class="trailer-bar"><span class="dot" style="background:#00ffaa"></span><span class="dot" style="background:#ffb000"></span><span class="dot" style="background:#ff2233"></span><span class="t">SCRUMBAG_TRAILER.MP4</span></div>
-            <div class="trailer-frame">
-              <button class="lite-yt" id="heroTrailer" type="button" data-id="RF9wPVZwaJk" aria-label="Play the SCRUMBAG trailer" style="background-image:url('https://i.ytimg.com/vi/RF9wPVZwaJk/maxresdefault.jpg')"><span class="lite-yt-play" aria-hidden="true"></span></button>
-            </div>
-          </div>
-          <div class="hero-cta-row">
-            <a class="cmd pulse" href="https://stockout.itch.io/scrumbag?utm_source=stockout.studio&amp;utm_campaign=alpha&amp;utm_content=hero" target="_blank" rel="noopener">PLAY THE ALPHA &#9656;</a>
-            <a class="cmd ghostbtn" href="https://store.steampowered.com/app/4947120/Scrumbag/?utm_source=stockout.studio&amp;utm_campaign=wishlist&amp;utm_content=hero" target="_blank" rel="noopener">WISHLIST ON STEAM &#9656;</a>
-          </div>
-          <p class="hero-note">Alpha build is live &mdash; free, in your browser, no download. Bugs included; that's the job.</p>
-          <p class="legal">Cursor employment is at-will and ends in HR Termination.</p>
-        </div>
-      </div>
-    </section>
-
-    <div class="transit" data-leg="2" aria-hidden="true"></div>
-
-    <section id="pitch">
-      <div class="wrap reveal room-box" data-floor="FL.06 &middot; THE LOOP">
-        <span class="kicker">// THE LOOP</span>
-        <div class="statline">
-          <div class="row"><b>GENRE</b><span>horde-survival auto-combat roguelike</span></div>
-          <div class="row"><b>ROLE</b><span>individual contributor (you)</span></div>
-          <div class="row"><b>TENURE</b><span>30:00 max, then offboarded</span></div>
-        </div>
-        <p class="pitch-line">Survive the swarm, draw level-up cards, evolve your tooling. The Feed will not ship. You will not be promoted. This is by design.</p>
-        <div class="tags">HORDE-SURVIVAL <span>&middot;</span> BULLET-HEAVEN <span>&middot;</span> AUTO-BATTLER ROGUELIKE <span>&middot;</span> DEATH BY EMAIL</div>
-      </div>
-    </section>
-
-    <div class="transit" data-leg="3" aria-hidden="true"></div>
-
-    <section id="roster">
-      <div class="wrap room-box reveal" data-floor="FL.05 &middot; THE ROSTER">
-        <div class="section-head reveal">
-          <span class="kicker">// THE ROSTER</span>
-          <h2 class="chroma" data-text="PICK YOUR ARCHETYPE.">PICK YOUR ARCHETYPE.</h2>
-          <p>The roster is the comedy. Seventeen cursors, each a different way to be online. Here are a few of them.</p>
-        </div>
-        <div class="roster">
-          <div class="card reveal" role="button" tabindex="0" aria-pressed="false" data-flip style="--tint:#ffffff">
-            <svg class="av" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11,24l-2.4-5.8l-4.6,4V0l16,15.1l-6.2,0.8l2.4,5.9L11,24z"/></svg>
-            <h3>THE USER</h3>
-            <div class="flavor"><span class="main">Hasn't opted out of anything.</span><span class="alt">Default settings. Default everything.</span></div>
-            <div class="spec">REGION: NA-EAST &middot; UNINSTALLS: 0</div>
-          </div>
-          <div class="card reveal" role="button" tabindex="0" aria-pressed="false" data-flip style="--tint:#33ff33">
-            <svg class="av" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11,24l-2.4-5.8l-4.6,4V0l16,15.1l-6.2,0.8l2.4,5.9L11,24z"/></svg>
-            <h3>THE LURKER</h3>
-            <div class="flavor"><span class="main">Compiled their own kernel just to avoid ads.</span><span class="alt">Reads every thread. Posts in none.</span></div>
-            <div class="spec">KERNEL: 6.6.0 &middot; POSTS: 14,402</div>
-          </div>
-          <div class="card reveal" role="button" tabindex="0" aria-pressed="false" data-flip style="--tint:#88bbff">
-            <svg class="av" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11,24l-2.4-5.8l-4.6,4V0l16,15.1l-6.2,0.8l2.4,5.9L11,24z"/></svg>
-            <h3>THE DOOMSCROLLER</h3>
-            <div class="flavor"><span class="main">Eighteen hours of screen time. Says it feels like four.</span><span class="alt">Refreshed the feed. Refreshed the feed. Refreshed the feed.</span></div>
-            <div class="spec">SCREEN TIME: 18.3 hrs &middot; UNREAD: 9999+</div>
-          </div>
-          <div class="card reveal" role="button" tabindex="0" aria-pressed="false" data-flip style="--tint:#eed14d">
-            <svg class="av" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11,24l-2.4-5.8l-4.6,4V0l16,15.1l-6.2,0.8l2.4,5.9L11,24z"/></svg>
-            <h3>THE COMPLIANCE OFFICER</h3>
-            <div class="flavor"><span class="main">Has read every Terms of Service. Yes, all of them.</span><span class="alt">Filed the addendum to the addendum.</span></div>
-            <div class="spec">STATUTES READ: 14,022 &middot; BANNERS DISMISSED: 0</div>
-          </div>
-          <div class="card reveal" role="button" tabindex="0" aria-pressed="false" data-flip style="--tint:#ccaaff">
-            <svg class="av" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11,24l-2.4-5.8l-4.6,4V0l16,15.1l-6.2,0.8l2.4,5.9L11,24z"/></svg>
-            <h3>THE GHOST</h3>
-            <div class="flavor"><span class="main">Read 7:42 PM. Replied never.</span><span class="alt">Typing... Typing... Stopped typing.</span></div>
-            <div class="spec">LAST SEEN: 3h AGO &middot; DRAFTS: 47</div>
-          </div>
-          <div class="card reveal" role="button" tabindex="0" aria-pressed="false" data-flip style="--tint:#ff22ff">
-            <svg class="av" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11,24l-2.4-5.8l-4.6,4V0l16,15.1l-6.2,0.8l2.4,5.9L11,24z"/></svg>
-            <h3>THE PROVOCATEUR</h3>
-            <div class="flavor"><span class="main">The post is bad. The numbers are good.</span><span class="alt">Was correct. Got banned anyway.</span></div>
-            <div class="spec">REPLIES: 38K &middot; RATIO: -981</div>
-          </div>
-          <div class="card reveal" role="button" tabindex="0" aria-pressed="false" data-flip style="--tint:#ff9900">
-            <svg class="av" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11,24l-2.4-5.8l-4.6,4V0l16,15.1l-6.2,0.8l2.4,5.9L11,24z"/></svg>
-            <h3>THE ON-CALL</h3>
-            <div class="flavor"><span class="main">Pager went off at 3:14am. East-one again.</span><span class="alt">Sev-1. Sev-1. Sev-1. Coffee.</span></div>
-            <div class="spec">REGION: EAST-ONE &middot; COFFEE: 6</div>
-          </div>
-          <div class="card reveal" role="button" tabindex="0" aria-pressed="false" data-flip style="--tint:#ddaa44">
-            <svg class="av" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11,24l-2.4-5.8l-4.6,4V0l16,15.1l-6.2,0.8l2.4,5.9L11,24z"/></svg>
-            <h3>THE HUSTLER</h3>
-            <div class="flavor"><span class="main">Side hustle, main hustle, sleep hustle.</span><span class="alt">Quitting their day job to monetize their morning routine.</span></div>
-            <div class="spec">CONNECTIONS: 4,288 &middot; OPEN TO WORK</div>
-          </div>
-          <div class="card locked reveal"><div class="lk">[ REDACTED ]<br />pending background check<br />+ 9 more on the roster</div></div>
-        </div>
-      </div>
-    </section>
-
-    <div class="transit" data-leg="4" aria-hidden="true"></div>
-
-    <section id="footage">
-      <div class="wrap room-box reveal" data-floor="FL.04 &middot; SURVEILLANCE">
-        <div class="section-head reveal">
-          <span class="kicker">// SURVEILLANCE &mdash; THE FLOOR</span>
-          <h2 class="chroma" data-text="ACTUAL FOOTAGE.">ACTUAL FOOTAGE.</h2>
-          <p>Recovered from the 6.23.2026 build. The Feed is already this hungry &mdash; and it's still in development. <a href="https://x.com/stockoutio/status/2069653657822617863" target="_blank" rel="noopener">watch the full clip on X &#9656;</a></p>
-        </div>
-        <div class="shots reveal">
-          <figure class="shot">
-            <span class="rec">&#9679; REC</span>
-            <img src="media/gameplay-horde.jpg" width="1280" height="720" decoding="async" alt="SCRUMBAG gameplay: the cursor swarmed by a wall of enemies" />
-            <figcaption><b>THE SWARM</b><span>Engagement is up. Indefinitely. &middot; WAVE 04</span></figcaption>
-          </figure>
-          <figure class="shot">
-            <span class="rec">&#9679; REC</span>
-            <img src="media/gameplay-levelup.jpg" width="1200" height="675" decoding="async" alt="SCRUMBAG level-up draft: Standing Desk, Engagement Farming, Email Newsletter" />
-            <figcaption><b>THE MARKETPLACE OF IDEAS</b><span>Draw your upgrades. None of them are a raise.</span></figcaption>
-          </figure>
-          <figure class="shot">
-            <span class="rec">&#9679; REC</span>
-            <img src="media/gameplay-chaos.jpg" width="1280" height="720" decoding="async" alt="SCRUMBAG late game: 512 kills, damage numbers across the screen" />
-            <figcaption><b>PEAK PRODUCTIVITY</b><span>512 tickets closed. Still not promoted.</span></figcaption>
-          </figure>
-          <figure class="shot">
-            <span class="rec">&#9679; REC</span>
-            <img src="media/gameplay-swarm.jpg" width="1280" height="720" decoding="async" alt="SCRUMBAG combat: the cursor firing into a crowd of enemies" />
-            <figcaption><b>THE DAILY STANDUP</b><span>Everyone showed up. All of them.</span></figcaption>
-          </figure>
-        </div>
-        <div class="mid-cta reveal">
-          <p>Seen enough? Clock in &mdash; it's free and runs in your browser.</p>
-          <a class="cmd pulse" href="https://stockout.itch.io/scrumbag?utm_source=stockout.studio&amp;utm_campaign=alpha&amp;utm_content=footage" target="_blank" rel="noopener">PLAY THE ALPHA &#9656;</a>
-        </div>
-      </div>
-    </section>
-
-    <div class="transit" data-leg="5" aria-hidden="true"></div>
-
-    <section id="playtest">
-      <div class="wrap room-box reveal" data-floor="FL.03 &middot; PLAYTEST">
-        <div class="section-head reveal">
-          <span class="kicker">// PLAYTEST &mdash; ALPHA SHIFT OPEN</span>
-          <h2 class="chroma" data-text="WE NEED WARM BODIES.">WE NEED WARM BODIES.</h2>
-          <p>The alpha is live and playable free in your browser &mdash; no download, no install, just click and bleed. It's rough on purpose. Clock in, survive a shift, and tell us where it breaks. Every report shapes the build.</p>
-          <p style="margin-top:12px"><a class="cmd pulse" href="https://stockout.itch.io/scrumbag?utm_source=stockout.studio&amp;utm_campaign=alpha&amp;utm_content=playtest" target="_blank" rel="noopener">PLAY THE ALPHA &#9656;</a></p>
-        </div>
-        <div class="feedback reveal">
-          <span class="kicker">// FILE AN INCIDENT REPORT</span>
-          <p>Found a bug? A balance issue? Something that should ship but won't? Report it straight to HR.</p>
-          <form id="feedbackForm">
-            <textarea id="feedbackMsg" rows="4" required aria-label="Your feedback" placeholder="What broke. What slapped. What HR needs to hear."></textarea>
-            <input type="email" id="feedbackEmail" placeholder="you@scrumbag.corp (optional, only if you want a reply)" autocomplete="email" aria-label="Your email (optional)" />
-            <button class="cmd pulse" type="submit" style="width:100%;justify-content:center">SUBMIT TO HR &#9656;</button>
-          </form>
-          <div class="ok" id="feedbackOk" role="status" aria-live="polite" tabindex="-1" style="display:none"></div>
-          <p class="amber">Prefer email? File it directly: <a href="mailto:stockoutgames@pm.me?subject=SCRUMBAG%20alpha%20feedback">stockoutgames@pm.me</a></p>
-        </div>
-        <div class="broadcast reveal">
-          <span class="kicker">// BROADCAST RIGHTS &mdash; PRE-CLEARED</span>
-          <p>Streamers &amp; video creators: SCRUMBAG is <b>green-lit for content, monetization included</b> &mdash; no permission needed, alpha footage welcome. Clip it, break it, roast it.</p>
-          <p class="amber">Tag <a href="https://x.com/stockoutio" target="_blank" rel="noopener">@stockoutio</a> and we'll boost you. Collabs / creator keys: <a href="mailto:stockoutgames@pm.me?subject=SCRUMBAG%20creator">stockoutgames@pm.me</a></p>
-        </div>
-      </div>
-    </section>
-
-    <div class="transit" data-leg="6" aria-hidden="true"></div>
-
-    <section id="feed">
-      <div class="wrap room-box reveal" data-floor="FL.02 &middot; THE FEED">
-        <div class="section-head reveal">
-          <span class="kicker">// THE FEED &mdash; TRANSMISSIONS</span>
-          <h2 class="chroma" data-text="THE FEED NEVER STOPS.">THE FEED NEVER STOPS.</h2>
-          <p>Transmissions from every division &mdash; SCRUMBAG's corporate hell and the POTATO QUEST skunkworks. New drops every week on <a href="https://www.youtube.com/@stockoutio/shorts" target="_blank" rel="noopener">YouTube</a> and <a href="https://www.tiktok.com/@stockoutstudios" target="_blank" rel="noopener">TikTok</a>. Keep scrolling &mdash; you always do.</p>
-        </div>
-        <div class="feed-row reveal">
-          <figure class="short">
-            <div class="short-frame"><span class="ch potato">CH.POTATO</span><button class="lite-yt" type="button" data-id="eH7w9ogahVc" data-loop="1" aria-label="Play short: the potato has been delivered, but at what cost" style="background-image:url('https://i.ytimg.com/vi/eH7w9ogahVc/oardefault.jpg')"><span class="lite-yt-play" aria-hidden="true"></span></button></div>
-            <figcaption>the potato has been delivered &mdash; but at what cost</figcaption>
-          </figure>
-          <figure class="short">
-            <div class="short-frame"><span class="ch potato">CH.POTATO</span><button class="lite-yt" type="button" data-id="cH3beurFhXA" data-loop="1" aria-label="Play short: Potato Quest Blender timelapse" style="background-image:url('https://i.ytimg.com/vi/cH3beurFhXA/oardefault.jpg')"><span class="lite-yt-play" aria-hidden="true"></span></button></div>
-            <figcaption>potato quest &mdash; every asset, one blender timelapse</figcaption>
-          </figure>
-          <figure class="short">
-            <div class="short-frame"><span class="ch">CH.SCRUMBAG</span><button class="lite-yt" type="button" data-id="6WG8VQtS6uY" data-loop="1" aria-label="Play short: his dot has been green for 141 days, he quit on day 3" style="background-image:url('https://i.ytimg.com/vi/6WG8VQtS6uY/oardefault.jpg')"><span class="lite-yt-play" aria-hidden="true"></span></button></div>
-            <figcaption>his dot has been green for 141 days &mdash; he quit on day 3</figcaption>
-          </figure>
-          <figure class="short">
-            <div class="short-frame"><span class="ch">CH.SCRUMBAG</span><button class="lite-yt" type="button" data-id="ySX5B3MolqI" data-loop="1" aria-label="Play short: a captcha asked my cursor to select all cursors" style="background-image:url('https://i.ytimg.com/vi/ySX5B3MolqI/oardefault.jpg')"><span class="lite-yt-play" aria-hidden="true"></span></button></div>
-            <figcaption>a captcha asked my cursor to select all cursors</figcaption>
-          </figure>
-          <figure class="short">
-            <div class="short-frame"><span class="ch">CH.SCRUMBAG</span><button class="lite-yt" type="button" data-id="zxdJbfb8oHs" data-loop="1" aria-label="Play short: i was on mute the whole meeting, it says i volunteered" style="background-image:url('https://i.ytimg.com/vi/zxdJbfb8oHs/oardefault.jpg')"><span class="lite-yt-play" aria-hidden="true"></span></button></div>
-            <figcaption>i was on mute the whole meeting &mdash; it says i volunteered</figcaption>
-          </figure>
-          <figure class="short">
-            <div class="short-frame"><span class="ch">CH.SCRUMBAG</span><button class="lite-yt" type="button" data-id="MyyMxCs8xk4" data-loop="1" aria-label="Play short: i deleted production and it asked for my last words" style="background-image:url('https://i.ytimg.com/vi/MyyMxCs8xk4/maxresdefault.jpg')"><span class="lite-yt-play" aria-hidden="true"></span></button></div>
-            <figcaption>i deleted production and it asked for my last words</figcaption>
-          </figure>
-          <figure class="short">
-            <div class="short-frame"><span class="ch">CH.SCRUMBAG</span><button class="lite-yt" type="button" data-id="oxlaZKlbNIU" data-loop="1" aria-label="Play short: deploying to production at 4:59 on a friday" style="background-image:url('https://i.ytimg.com/vi/oxlaZKlbNIU/maxresdefault.jpg')"><span class="lite-yt-play" aria-hidden="true"></span></button></div>
-            <figcaption>deploying to production at 4:59 on a friday</figcaption>
-          </figure>
-          <figure class="short">
-            <div class="short-frame"><span class="ch">CH.SCRUMBAG</span><button class="lite-yt" type="button" data-id="iGBXkJojOUs" data-loop="1" aria-label="Play short: getting paged at 3 in the morning" style="background-image:url('https://i.ytimg.com/vi/iGBXkJojOUs/maxresdefault.jpg')"><span class="lite-yt-play" aria-hidden="true"></span></button></div>
-            <figcaption>getting paged at 3 in the morning</figcaption>
-          </figure>
-        </div>
-        <div class="pq-spot reveal">
-          <div class="pq-meta">
-            <span class="kicker">// SUBSIDIARY SPOTLIGHT &mdash; ROOT VEGETABLE DIVISION</span>
-            <h3 class="chroma" data-text="POTATO QUEST.">POTATO QUEST.</h3>
-            <p>The skunkworks project: every asset modeled by Claude in Blender, Alpha 0.0.1 already on the bench. Not public yet &mdash; watch the trailer, then heckle the <a href="https://www.youtube.com/watch?v=GgQsOqiwcGc" target="_blank" rel="noopener">live alpha demo &#9656;</a></p>
-          </div>
-          <div class="trailer-frame pq-frame">
-            <button class="lite-yt" type="button" data-id="19gSVnQwzS4" aria-label="Play the Potato Quest trailer" style="background-image:url('https://i.ytimg.com/vi/19gSVnQwzS4/maxresdefault.jpg')"><span class="lite-yt-play" aria-hidden="true"></span></button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <div class="transit" data-leg="7" aria-hidden="true"></div>
-
-    <section id="email">
-      <div class="wrap room-box reveal" data-floor="FL.01 &middot; HUMAN RESOURCES">
-        <div class="email reveal">
-          <div class="subj-marquee" aria-hidden="true"><span>ACTION REQUIRED: You Have Been Optimized &nbsp;&middot;&nbsp; RE: RE: your shift &nbsp;&middot;&nbsp; Your Access Has Been Revoked &nbsp;&middot;&nbsp; effective immediately &nbsp;&middot;&nbsp; we need to talk about your velocity &nbsp;&middot;&nbsp; per my last email</span></div>
-          <div class="hd">
-            <div class="from">HR Termination &lt;hr@scrumbag.corp&gt;</div>
-            <div class="meta">To: you@scrumbag.corp &middot; Subject: effective immediately</div>
-          </div>
-          <div class="bd">
-            <p>Per the 30:00 review cycle, your access has been revoked. We thank you for your contributions to The Feed, which will not ship.</p>
-            <p>Your cursor continued auto-firing for four seconds after termination. This is normal and within policy. A performance summary is attached for your records.</p>
-            <table class="perf">
-              <tr><td>TIME SURVIVED</td><td id="perfTime">30:00</td></tr>
-              <tr><td>TICKETS CLOSED</td><td id="perfTickets">1,204</td></tr>
-              <tr><td>WEAPON OF RECORD</td><td>POP-UP BLOCKER</td></tr>
-              <tr><td>SEVERANCE</td><td>+1,240 ATT</td></tr>
-              <tr><td>NEW RECORD?</td><td>NOT FOR US.</td></tr>
-            </table>
-          </div>
-          <div class="closer">
-            <p>There is only one way to respond to this email.</p>
-            <button class="cmd pulse" data-notify>REPLY: NOTIFY ME &#9656;</button>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="foot" id="basement">
-    <div class="wrap reveal room-box" data-floor="B1 &middot; SUB-BASEMENT" style="padding-top:80px;padding-bottom:80px">
-      <div class="clock" id="footClock">SESSION 00:00 / 30:00</div>
-      <h2 class="chroma" data-text="ACCEPT YOUR OFFER.">ACCEPT YOUR OFFER.</h2>
-      <p class="foot-cta-row"><a class="cmd pulse" href="https://store.steampowered.com/app/4947120/Scrumbag/?utm_source=stockout.studio&amp;utm_campaign=wishlist&amp;utm_content=footer-cta" target="_blank" rel="noopener">WISHLIST ON STEAM &#9656;</a><button class="cmd ghostbtn" data-notify>GET NOTIFIED &#9656;</button></p>
-      <div class="links">
-        <a href="https://stockout.itch.io/scrumbag?utm_source=stockout.studio&amp;utm_campaign=alpha&amp;utm_content=footer" target="_blank" rel="noopener">PLAY THE ALPHA</a>
-        <a href="https://store.steampowered.com/app/4947120/Scrumbag/?utm_source=stockout.studio&amp;utm_campaign=wishlist&amp;utm_content=footer" target="_blank" rel="noopener">STEAM</a>
-        <a href="https://www.youtube.com/@stockoutio" target="_blank" rel="noopener">YOUTUBE</a>
-        <a href="https://www.tiktok.com/@stockoutstudios" target="_blank" rel="noopener">TIKTOK</a>
-        <a href="https://x.com/stockoutio" target="_blank" rel="noopener">X / @STOCKOUTIO</a>
-        <a href="mailto:stockoutgames@pm.me">STOCKOUTGAMES@PM.ME</a>
-      </div>
-      <p class="signoff">STOCKOUT STUDIO. Estimating story points&hellip; forever. &middot; Subsidiaries: <a href="https://www.youtube.com/@stockoutio/shorts" target="_blank" rel="noopener">POTATO QUEST&trade; (Root Vegetable Division)</a></p>
-      <p class="eula">By scrolling this far you have agreed to terms you did not read. This has been logged.</p>
-    </div>
-  </footer>
-
-  <div class="dock"><a class="cmd pulse" href="https://stockout.itch.io/scrumbag?utm_source=stockout.studio&amp;utm_campaign=alpha&amp;utm_content=dock" target="_blank" rel="noopener">PLAY THE ALPHA &#9656;</a></div>
-
-  <div class="modal" id="notifyModal" role="dialog" aria-modal="true" aria-labelledby="notifyTitle">
-    <div class="box">
-      <button class="close" id="notifyClose" aria-label="Close">[ X ]</button>
-      <h3 id="notifyTitle">BE FIRST IN LINE</h3>
-      <p id="notifyDesc">Be the first to play SCRUMBAG &mdash; one email, the day it opens. No spam, unsubscribe anytime. (Yes, it'll arrive styled as a corporate death-email.)</p>
-      <form id="notifyForm">
-        <input type="email" id="notifyEmail" required placeholder="you@scrumbag.corp" autocomplete="email" aria-label="Email address" aria-describedby="notifyDesc" />
-        <button class="cmd pulse" type="submit" style="width:100%;justify-content:center">ADD ME TO THE PIPELINE &#9656;</button>
-      </form>
-      <div class="ok" id="notifyOk" role="status" aria-live="polite" tabindex="-1" style="display:none"></div>
-      <p class="amber">Cursor employment is at-will. So is this mailing list.</p>
-    </div>
-  </div>
-
-  <audio id="ost" src="media/descent/ost.mp3" loop preload="none"></audio>
-
-  <script src="hero.js" defer></script>
-  <script src="site.js" defer></script>
+<a class="skip" href="#wall">Skip to the films</a>
+<main class="wall" id="wall">
+<section class="poster star">
+  <div class="film"><img src="/wall/films/hero.webp" width="720" height="1280" alt="A pickup, upside down in the evening sky, overtakes a silver car" fetchpriority="high"><video data-src="/wall/films/hero.mp4" preload="none" muted loop playsinline aria-hidden="true" tabindex="-1"></video></div>
+  <p class="by">Stockout Studio presents</p><button class="still" type="button" aria-pressed="false" aria-label="Stop the films"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i1" d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/><path class="i2" d="M8 4.500v15l11.500-7.500z"/></svg></button>
+  <h1><img src="/wall/stunt-studio.svg" width="638" height="234" alt="Stunt Studio"></h1>
+  <p class="line">A driving game with a pickup, an armchair and roads nobody finished building.</p>
+  <div class="go" data-own-buttons><a class="btn key" href="/stunt-studio/" data-play>Play in your browser</a><a class="btn" data-to="steam" data-for="wishlist" data-at="hero" href="#follow">Wishlist on Steam <small>soon</small></a></div>
+</section>
+<section class="poster f f1" id="film-missed"><div class="film"><img src="/wall/films/missed.webp" loading="lazy" width="720" height="1280" alt="A yellow pickup comes down short and folds up at the edge of the road; its armchair is left standing" style="object-position:60% 50%"><video data-src="/wall/films/missed.mp4" preload="none" muted loop playsinline aria-hidden="true" tabindex="-1" style="object-position:60% 50%"></video></div><div class="t top" style="--w:2.941;--n:2"><h2>He<br>missed.</h2><p>The chair didn&#x27;t.</p><p class="note">Not in the browser game.</p></div></section>
+<section class="poster f f2 late" id="film-short"><div class="film"><img src="/wall/films/short.webp" loading="lazy" width="720" height="1280" alt="A pickup balances on the edge of a road above the sea and tips over"><video data-src="/wall/films/short.mp4" preload="none" muted loop playsinline aria-hidden="true" tabindex="-1"></video></div><div class="t top" style="--w:2.409;--n:2;color:#0d0a0b"><h2>Too<br>short</h2></div></section>
+<section class="poster f f3 late" id="film-fall"><div class="film"><img src="/wall/films/fall.webp" loading="lazy" width="720" height="1280" alt="The pickup dives through a cloud at a huge red and white target in the sea"><video data-src="/wall/films/fall.mp4" preload="none" muted loop playsinline aria-hidden="true" tabindex="-1"></video></div><div class="t top" style="--w:1.752;--n:2"><h2>The<br>fall</h2></div></section>
+<section class="poster paper follow" id="follow">
+  <h2 style="--w:3.323;--n:3">Follow<br>the<br>crashes</h2>
+  <p class="links"><a data-to="tiktok" data-for="follow" data-at="wall" href="https://www.tiktok.com/@stockoutstudios?utm_source=stockout.studio&amp;utm_medium=home&amp;utm_campaign=follow&amp;utm_content=wall">TikTok</a><a data-to="youtube" data-for="follow" data-at="wall" href="https://www.youtube.com/@stockoutio?utm_source=stockout.studio&amp;utm_medium=home&amp;utm_campaign=follow&amp;utm_content=wall">YouTube</a><a data-to="x" data-for="follow" data-at="wall" href="https://x.com/stockoutio?utm_source=stockout.studio&amp;utm_medium=home&amp;utm_campaign=follow&amp;utm_content=wall">X</a></p>
+</section>
+<section class="poster f f4" id="film-headon"><div class="film"><img src="/wall/films/headon.webp" loading="lazy" width="720" height="1280" alt="Two cars pass each other in the air, one of them upside down"><video data-src="/wall/films/headon.mp4" preload="none" muted loop playsinline aria-hidden="true" tabindex="-1"></video></div><div class="t top" style="--w:1.903;--n:2"><h2>Head<br>on</h2></div></section>
+<section class="poster paper what" id="what">
+  <p>You drive too fast off things that should have had a railing. Then you do it again, because the armchair did something.</p>
+  <p class="bill"><b>Starring</b> a pickup <b>With</b> an armchair <b>Roads by</b> nobody qualified <b>Stunts by</b> you <b>Controls</b> hold to go</p>
+</section>
+<section class="poster bench" aria-labelledby="benchh">
+  <div class="shots"><img src="/wall/pics/crash-0.webp" loading="lazy" width="1440" height="810" alt="The blue pickup, unharmed"><img src="/wall/pics/crash-20.webp" loading="lazy" width="1440" height="810" alt="The pickup after 20 km/h: the bonnet has popped up"><img class="on" src="/wall/pics/crash-60.webp" loading="lazy" width="1440" height="810" alt="The pickup after 60 km/h: the front is folded"><img src="/wall/pics/crash-270.webp" loading="lazy" width="960" height="464" alt="The pickup after 270 km/h: a wreck. The armchair beside it has no scratch"></div>
+  <div class="dial"><h2 id="benchh">Crash it yourself</h2><p class="yet">Not in the browser game. Only here.</p>
+  <output for="speed"><b id="kmh">60</b> km/h</output><p id="verdict">That will not buff out.</p>
+  <input id="speed" type="range" min="0" max="3" step="1" value="2" aria-label="Speed of the crash" aria-valuetext="60 km/h. That will not buff out."><div class="ticks" aria-hidden="true"><span>0</span><span>20</span><span>60</span><span>270</span></div></div>
+</section>
+<section class="poster f f5" id="film-cushion"><div class="film"><img src="/wall/films/cushion.webp" loading="lazy" width="720" height="1280" alt="A yellow cushion floats beside an upside down pickup"><video data-src="/wall/films/cushion.mp4" preload="none" muted loop playsinline aria-hidden="true" tabindex="-1"></video></div><div class="t shade" style="--w:4.151;--n:2;color:#ffd84a"><h2>Watch the<br>cushion</h2></div></section>
+<section class="poster f f6" id="film-ring"><div class="film"><img src="/wall/films/ring.webp" loading="lazy" width="720" height="1280" alt="An armchair falls out of the sky and lands upright"><video data-src="/wall/films/ring.mp4" preload="none" muted loop playsinline aria-hidden="true" tabindex="-1"></video></div><div class="t shade" style="--w:5.361;--n:2"><h2>The armchair<br>comes back</h2></div></section>
+<section class="poster f f7" id="film-sun"><div class="film"><img src="/wall/films/sun.webp" loading="lazy" width="720" height="1280" alt="A car flips in front of a huge sun"><video data-src="/wall/films/sun.mp4" preload="none" muted loop playsinline aria-hidden="true" tabindex="-1"></video></div><div class="t" style="--w:3.680;--n:2;color:#0d0a0b"><h2>One more<br>turn</h2></div></section>
+<section class="poster f f8" id="film-purpose"><div class="film"><img src="/wall/films/purpose.webp" loading="lazy" width="720" height="1280" alt="A pickup turns a backflip in front of a balloon"><video data-src="/wall/films/purpose.mp4" preload="none" muted loop playsinline aria-hidden="true" tabindex="-1"></video></div><div class="t shade" style="--w:3.341;--n:2"><h2>On<br>purpose</h2></div></section>
+<section class="poster other" data-own-buttons aria-labelledby="otherh">
+  <div class="screen"><img src="/scrumbag/media/gameplay-chaos.jpg" loading="lazy" width="1280" height="720" alt="A mouse cursor on a green field, surrounded by a crowd of small monsters"></div>
+  <div class="words"><p class="first">Also by Stockout Studio</p><h2 id="otherh"><svg class="pixel" viewBox="-0.500 -0.500 48 8" role="img" aria-label="Scrumbag"><path class="r" d="M1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM0 1h1v1h-1zM0 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 4h1v1h-1zM4 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM9 0h1v1h-1zM10 0h1v1h-1zM6 1h1v1h-1zM6 2h1v1h-1zM6 3h1v1h-1zM6 4h1v1h-1zM6 5h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM12 0h1v1h-1zM13 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM12 1h1v1h-1zM16 1h1v1h-1zM12 2h1v1h-1zM16 2h1v1h-1zM12 3h1v1h-1zM13 3h1v1h-1zM14 3h1v1h-1zM15 3h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM12 5h1v1h-1zM15 5h1v1h-1zM12 6h1v1h-1zM16 6h1v1h-1zM18 0h1v1h-1zM22 0h1v1h-1zM18 1h1v1h-1zM22 1h1v1h-1zM18 2h1v1h-1zM22 2h1v1h-1zM18 3h1v1h-1zM22 3h1v1h-1zM18 4h1v1h-1zM22 4h1v1h-1zM18 5h1v1h-1zM22 5h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM21 6h1v1h-1zM24 0h1v1h-1zM28 0h1v1h-1zM24 1h1v1h-1zM25 1h1v1h-1zM27 1h1v1h-1zM28 1h1v1h-1zM24 2h1v1h-1zM26 2h1v1h-1zM28 2h1v1h-1zM24 3h1v1h-1zM26 3h1v1h-1zM28 3h1v1h-1zM24 4h1v1h-1zM28 4h1v1h-1zM24 5h1v1h-1zM28 5h1v1h-1zM24 6h1v1h-1zM28 6h1v1h-1zM30 0h1v1h-1zM31 0h1v1h-1zM32 0h1v1h-1zM33 0h1v1h-1zM30 1h1v1h-1zM34 1h1v1h-1zM30 2h1v1h-1zM34 2h1v1h-1zM30 3h1v1h-1zM31 3h1v1h-1zM32 3h1v1h-1zM33 3h1v1h-1zM30 4h1v1h-1zM34 4h1v1h-1zM30 5h1v1h-1zM34 5h1v1h-1zM30 6h1v1h-1zM31 6h1v1h-1zM32 6h1v1h-1zM33 6h1v1h-1zM37 0h1v1h-1zM38 0h1v1h-1zM39 0h1v1h-1zM36 1h1v1h-1zM40 1h1v1h-1zM36 2h1v1h-1zM40 2h1v1h-1zM36 3h1v1h-1zM37 3h1v1h-1zM38 3h1v1h-1zM39 3h1v1h-1zM40 3h1v1h-1zM36 4h1v1h-1zM40 4h1v1h-1zM36 5h1v1h-1zM40 5h1v1h-1zM36 6h1v1h-1zM40 6h1v1h-1zM43 0h1v1h-1zM44 0h1v1h-1zM45 0h1v1h-1zM46 0h1v1h-1zM42 1h1v1h-1zM42 2h1v1h-1zM42 3h1v1h-1zM45 3h1v1h-1zM46 3h1v1h-1zM42 4h1v1h-1zM46 4h1v1h-1zM42 5h1v1h-1zM46 5h1v1h-1zM43 6h1v1h-1zM44 6h1v1h-1zM45 6h1v1h-1zM46 6h1v1h-1z"/><path class="c" d="M1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM0 1h1v1h-1zM0 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 4h1v1h-1zM4 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM9 0h1v1h-1zM10 0h1v1h-1zM6 1h1v1h-1zM6 2h1v1h-1zM6 3h1v1h-1zM6 4h1v1h-1zM6 5h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM12 0h1v1h-1zM13 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM12 1h1v1h-1zM16 1h1v1h-1zM12 2h1v1h-1zM16 2h1v1h-1zM12 3h1v1h-1zM13 3h1v1h-1zM14 3h1v1h-1zM15 3h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM12 5h1v1h-1zM15 5h1v1h-1zM12 6h1v1h-1zM16 6h1v1h-1zM18 0h1v1h-1zM22 0h1v1h-1zM18 1h1v1h-1zM22 1h1v1h-1zM18 2h1v1h-1zM22 2h1v1h-1zM18 3h1v1h-1zM22 3h1v1h-1zM18 4h1v1h-1zM22 4h1v1h-1zM18 5h1v1h-1zM22 5h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM21 6h1v1h-1zM24 0h1v1h-1zM28 0h1v1h-1zM24 1h1v1h-1zM25 1h1v1h-1zM27 1h1v1h-1zM28 1h1v1h-1zM24 2h1v1h-1zM26 2h1v1h-1zM28 2h1v1h-1zM24 3h1v1h-1zM26 3h1v1h-1zM28 3h1v1h-1zM24 4h1v1h-1zM28 4h1v1h-1zM24 5h1v1h-1zM28 5h1v1h-1zM24 6h1v1h-1zM28 6h1v1h-1zM30 0h1v1h-1zM31 0h1v1h-1zM32 0h1v1h-1zM33 0h1v1h-1zM30 1h1v1h-1zM34 1h1v1h-1zM30 2h1v1h-1zM34 2h1v1h-1zM30 3h1v1h-1zM31 3h1v1h-1zM32 3h1v1h-1zM33 3h1v1h-1zM30 4h1v1h-1zM34 4h1v1h-1zM30 5h1v1h-1zM34 5h1v1h-1zM30 6h1v1h-1zM31 6h1v1h-1zM32 6h1v1h-1zM33 6h1v1h-1zM37 0h1v1h-1zM38 0h1v1h-1zM39 0h1v1h-1zM36 1h1v1h-1zM40 1h1v1h-1zM36 2h1v1h-1zM40 2h1v1h-1zM36 3h1v1h-1zM37 3h1v1h-1zM38 3h1v1h-1zM39 3h1v1h-1zM40 3h1v1h-1zM36 4h1v1h-1zM40 4h1v1h-1zM36 5h1v1h-1zM40 5h1v1h-1zM36 6h1v1h-1zM40 6h1v1h-1zM43 0h1v1h-1zM44 0h1v1h-1zM45 0h1v1h-1zM46 0h1v1h-1zM42 1h1v1h-1zM42 2h1v1h-1zM42 3h1v1h-1zM45 3h1v1h-1zM46 3h1v1h-1zM42 4h1v1h-1zM46 4h1v1h-1zM42 5h1v1h-1zM46 5h1v1h-1zM43 6h1v1h-1zM44 6h1v1h-1zM45 6h1v1h-1zM46 6h1v1h-1z"/><path d="M1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM0 1h1v1h-1zM0 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 4h1v1h-1zM4 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM9 0h1v1h-1zM10 0h1v1h-1zM6 1h1v1h-1zM6 2h1v1h-1zM6 3h1v1h-1zM6 4h1v1h-1zM6 5h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM12 0h1v1h-1zM13 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM12 1h1v1h-1zM16 1h1v1h-1zM12 2h1v1h-1zM16 2h1v1h-1zM12 3h1v1h-1zM13 3h1v1h-1zM14 3h1v1h-1zM15 3h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM12 5h1v1h-1zM15 5h1v1h-1zM12 6h1v1h-1zM16 6h1v1h-1zM18 0h1v1h-1zM22 0h1v1h-1zM18 1h1v1h-1zM22 1h1v1h-1zM18 2h1v1h-1zM22 2h1v1h-1zM18 3h1v1h-1zM22 3h1v1h-1zM18 4h1v1h-1zM22 4h1v1h-1zM18 5h1v1h-1zM22 5h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM21 6h1v1h-1zM24 0h1v1h-1zM28 0h1v1h-1zM24 1h1v1h-1zM25 1h1v1h-1zM27 1h1v1h-1zM28 1h1v1h-1zM24 2h1v1h-1zM26 2h1v1h-1zM28 2h1v1h-1zM24 3h1v1h-1zM26 3h1v1h-1zM28 3h1v1h-1zM24 4h1v1h-1zM28 4h1v1h-1zM24 5h1v1h-1zM28 5h1v1h-1zM24 6h1v1h-1zM28 6h1v1h-1zM30 0h1v1h-1zM31 0h1v1h-1zM32 0h1v1h-1zM33 0h1v1h-1zM30 1h1v1h-1zM34 1h1v1h-1zM30 2h1v1h-1zM34 2h1v1h-1zM30 3h1v1h-1zM31 3h1v1h-1zM32 3h1v1h-1zM33 3h1v1h-1zM30 4h1v1h-1zM34 4h1v1h-1zM30 5h1v1h-1zM34 5h1v1h-1zM30 6h1v1h-1zM31 6h1v1h-1zM32 6h1v1h-1zM33 6h1v1h-1zM37 0h1v1h-1zM38 0h1v1h-1zM39 0h1v1h-1zM36 1h1v1h-1zM40 1h1v1h-1zM36 2h1v1h-1zM40 2h1v1h-1zM36 3h1v1h-1zM37 3h1v1h-1zM38 3h1v1h-1zM39 3h1v1h-1zM40 3h1v1h-1zM36 4h1v1h-1zM40 4h1v1h-1zM36 5h1v1h-1zM40 5h1v1h-1zM36 6h1v1h-1zM40 6h1v1h-1zM43 0h1v1h-1zM44 0h1v1h-1zM45 0h1v1h-1zM46 0h1v1h-1zM42 1h1v1h-1zM42 2h1v1h-1zM42 3h1v1h-1zM45 3h1v1h-1zM46 3h1v1h-1zM42 4h1v1h-1zM46 4h1v1h-1zM42 5h1v1h-1zM46 5h1v1h-1zM43 6h1v1h-1zM44 6h1v1h-1zM45 6h1v1h-1zM46 6h1v1h-1z"/></svg></h2><p class="cry">YOU ARE A CURSOR.<br><span class="red">THE FEED IS HUNGRY.</span></p><p>A horde-survival bullet-heaven about clicking your way out of corporate-tech hell.</p>
+  <p class="go"><a class="btn" data-to="cursor_steam" data-for="cursor-game" data-at="poster" href="https://store.steampowered.com/app/4947120/Scrumbag/?utm_source=stockout.studio&amp;utm_medium=home&amp;utm_campaign=cursor-game&amp;utm_content=poster">Wishlist on Steam</a><a class="btn" data-to="cursor_itch" data-for="cursor-game" data-at="poster" href="https://stockout.itch.io/scrumbag?utm_source=stockout.studio&amp;utm_medium=home&amp;utm_campaign=cursor-game&amp;utm_content=poster">Play the free alpha</a><a class="more" href="/scrumbag/">Its own page</a></p></div>
+</section>
+<footer class="poster last" data-own-buttons>
+  <img src="/wall/pics/air-wide.webp" loading="lazy" width="1600" height="900" alt="The pickup in the air above the sea, the armchair still in its bed">
+  <h2>Admit one</h2>
+  <div class="go"><a class="btn key" href="/stunt-studio/" data-play>Play in your browser</a><a class="btn" data-to="steam" data-for="wishlist" data-at="foot" href="#follow">Wishlist on Steam <small>soon</small></a></div>
+  <nav aria-label="Elsewhere"><a data-to="itch" data-for="play" data-at="foot" href="#follow" hidden>itch.io</a><a data-to="tiktok" data-for="follow" data-at="foot" href="https://www.tiktok.com/@stockoutstudios?utm_source=stockout.studio&amp;utm_medium=home&amp;utm_campaign=follow&amp;utm_content=foot">TikTok</a><a data-to="youtube" data-for="follow" data-at="foot" href="https://www.youtube.com/@stockoutio?utm_source=stockout.studio&amp;utm_medium=home&amp;utm_campaign=follow&amp;utm_content=foot">YouTube</a><a data-to="x" data-for="follow" data-at="foot" href="https://x.com/stockoutio?utm_source=stockout.studio&amp;utm_medium=home&amp;utm_campaign=follow&amp;utm_content=foot">X</a><a href="/scrumbag/">Scrumbag</a><a href="mailto:stockoutgames@pm.me">stockoutgames@pm.me</a></nav>
+  <p class="small">© Stockout Studio. No cookies, no trackers on this page. <a href="/wall/fonts/licences.txt">Font licence</a></p>
+</footer>
+</main>
+<div class="dock"><a class="second" href="/stunt-studio/" data-play>Play</a><a class="first" data-to="steam" data-for="wishlist" data-at="dock" href="#follow">Wishlist on Steam <small>soon</small></a></div>
+<dialog id="play" aria-label="Stunt Studio in the browser">
+  <div class="playbar"><button type="button" data-close>Back to the wall</button><a class="first" data-to="steam" data-for="wishlist" data-at="game" href="#follow">Wishlist <small>soon</small></a></div>
+  <div class="playroom"></div>
+</dialog>
+<dialog id="steam" aria-labelledby="steamh">
+  <h2 id="steamh">Not open yet.</h2>
+  <p>The Steam page is still being built. It will be announced under a crash, so follow the crashes:</p>
+  <p class="links"><a data-to="tiktok" data-for="follow" data-at="steam-note" href="https://www.tiktok.com/@stockoutstudios?utm_source=stockout.studio&amp;utm_medium=home&amp;utm_campaign=follow&amp;utm_content=steam-note">TikTok</a><a data-to="youtube" data-for="follow" data-at="steam-note" href="https://www.youtube.com/@stockoutio?utm_source=stockout.studio&amp;utm_medium=home&amp;utm_campaign=follow&amp;utm_content=steam-note">YouTube</a><a data-to="x" data-for="follow" data-at="steam-note" href="https://x.com/stockoutio?utm_source=stockout.studio&amp;utm_medium=home&amp;utm_campaign=follow&amp;utm_content=steam-note">X</a></p>
+  <button type="button" data-close>Fine</button>
+</dialog>
+<script src="/wall/wall.js" defer></script>
 </body>
 </html>

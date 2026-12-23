@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "trailingSlash": true,
+  "redirects": [
+    {
+      "source": "/media/:path*",
+      "destination": "/scrumbag/media/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/og-image.jpg",
+      "destination": "/scrumbag/og-image.jpg",
+      "permanent": false
+    }
+  ]
+}

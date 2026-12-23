@@ -89,7 +89,7 @@
     for (var vn = 1; vn <= 7; vn++) {
       var ve = document.createElement('video');
       ve.muted = true; ve.playsInline = true; ve.preload = 'auto';
-      ve.src = 'media/descent/leg' + vn + '.mp4';
+      ve.src = '/scrumbag/media/descent/leg' + vn + '.mp4';
       stageInner.appendChild(ve);
       vids[vn] = ve;
     }
@@ -183,7 +183,7 @@
     outroTop = foot ? foot.getBoundingClientRect().top + window.scrollY : 0;
   }
   // parked frames are the videos' OWN boundary frames, so still<->video joints are seamless
-  function parkedSrc(n) { return n <= 1 ? 'media/descent/leg1-first.jpg' : 'media/descent/leg' + (n - 1) + '-last.jpg'; }
+  function parkedSrc(n) { return n <= 1 ? '/scrumbag/media/descent/leg1-first.jpg' : '/scrumbag/media/descent/leg' + (n - 1) + '-last.jpg'; }
   function showStill(n) {
     if (curStop !== n) { curStop = n; stageStill.src = parkedSrc(n); }
     stageStill.classList.add('on');
@@ -255,7 +255,7 @@
         bridge(0); // 1->2 angles mismatch too hard to blend: flash-masked cut
         if (vidOK && tick._ph === 'f1') flash();
       } else {
-        bridge(Math.min(1, p / OUT_END), 'media/descent/leg' + z.leg + '-first.jpg'); // crossfade as before
+        bridge(Math.min(1, p / OUT_END), '/scrumbag/media/descent/leg' + z.leg + '-first.jpg'); // crossfade as before
       }
       tick._ph = 'o' + z.leg;
       ticking = false; return;
@@ -296,7 +296,7 @@
     // the descent always begins at the surface: no mid-journey scroll restoration
     try { history.scrollRestoration = 'manual'; } catch (e) {}
     if (!location.hash) window.scrollTo(0, 0);
-    for (var si = 1; si <= 7; si++) { var pa = new Image(); pa.src = 'media/descent/leg' + si + '-first.jpg'; var pb = new Image(); pb.src = 'media/descent/leg' + si + '-last.jpg'; }
+    for (var si = 1; si <= 7; si++) { var pa = new Image(); pa.src = '/scrumbag/media/descent/leg' + si + '-first.jpg'; var pb = new Image(); pb.src = '/scrumbag/media/descent/leg' + si + '-last.jpg'; }
     // panel content images can land late — re-measure the fit when they do
     panels.forEach(function (pl) {
       [].slice.call(pl.querySelectorAll('img')).forEach(function (im) {

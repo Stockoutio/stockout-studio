@@ -1,0 +1,16 @@
+THE ADDRESSES OF THE WEBSITE. One line each, name = address. Change it, save it, done: every button on the home page and in the game follows by itself.
+Empty behind the = sign means "not there yet".
+
+steam: the Steam page of Stunt Studio. While it is empty, Wishlist opens a short note that says so and offers to follow.
+itch: the itch.io page of Stunt Studio. While it is empty, there is no such link.
+from: the mark every link carries, so that Steam and itch.io can show where people came from.
+cursor_steam, cursor_itch: the studio's first game.
+
+steam =
+itch =
+x = https://x.com/stockoutio
+youtube = https://www.youtube.com/@stockoutio
+tiktok = https://www.tiktok.com/@stockoutstudios
+from = stockout.studio
+cursor_steam = https://store.steampowered.com/app/4947120/Scrumbag/
+cursor_itch = https://stockout.itch.io/scrumbag
