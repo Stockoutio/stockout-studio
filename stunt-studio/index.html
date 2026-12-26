@@ -1,22 +1,23 @@
 <!doctype html>
 <!-- Stunt Studio, made by Stockout Studio -->
-<html lang="en">
+<html lang="en" data-settings="/settings.txt">
 <head>
 <meta charset="utf-8">
 <base href="/stunt-studio/">
-<title>Stunt Studio</title>
+<title>Stunt Studio, a driving game in your browser</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="description" content="Drive off the edge of the sky, somersault, dive into the evening sea. A stunt game that runs in your browser: one click and you drive.">
+<meta name="description" content="Stunt Studio is a driving game that runs in your browser: four stunts above the sea, a corner of a stunt park and a monster truck with an armchair. One click and you drive.">
 <meta name="theme-color" content="#07070b">
 <link rel="canonical" href="https://www.stockout.studio/stunt-studio/">
 <meta property="og:url" content="https://www.stockout.studio/stunt-studio/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Stunt Studio">
-<meta property="og:description" content="Drive off the edge of the sky and dive into the evening sea. One click and you drive, right in your browser.">
+<meta property="og:description" content="The browser game has a pool. The big one has a toilet.">
 <meta property="og:image" content="https://www.stockout.studio/stunt-studio/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "@id": "https://www.stockout.studio/#stunt-studio", "name": "Stunt Studio", "url": "https://www.stockout.studio/stunt-studio/", "image": "https://www.stockout.studio/stunt-studio/share.jpg", "description": "Stunt Studio is a driving game that runs in your browser: four stunts above the sea, a corner of a stunt park and a monster truck with an armchair. One click and you drive.", "genre": ["Driving", "Stunts", "Sandbox"], "gamePlatform": ["Web browser", "Windows"], "applicationCategory": "Game", "author": {"@type": "Organization", "name": "Stockout Studio", "url": "https://www.stockout.studio/"}, "offers": {"@type": "Offer", "name": "Browser version", "price": "0", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": "https://www.stockout.studio/stunt-studio/"}}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="favicon.ico" sizes="32x32">
@@ -26,7 +27,9 @@
 <link rel="preload" href="preview.jpg" as="image">
 <link rel="modulepreload" href="js/game.js">
 <link rel="modulepreload" href="js/core.js">
+<link rel="modulepreload" href="js/core_old.js">
 <link rel="modulepreload" href="js/gfx.js">
+<link rel="preload" href="data/drive.bin" as="fetch" crossorigin>
 <link rel="preload" href="data/course_fall.bin" as="fetch" crossorigin>
 <link rel="preload" href="data/mesh_fall.bin" as="fetch" crossorigin>
 <link rel="preload" href="data/car_truck.bin" as="fetch" crossorigin>
@@ -36,7 +39,7 @@
   html, body { height: 100%; overflow: hidden; background: #07070b; color: var(--ink); font: 500 16px/1.3 ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   #see { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; opacity: 0; transition: opacity .7s ease-out; outline: none; }
   #see.lit { opacity: 1; }
-  #veil { position: fixed; inset: 0; background: #07070b; opacity: 0; pointer-events: none; transition: opacity .2s ease-out; }
+  #veil { position: fixed; inset: 0; display: grid; place-items: center; font-size: clamp(20px, 2.6vmin + 10px, 32px); font-weight: 600; background: #07070b; opacity: 0; pointer-events: none; transition: opacity .2s ease-out; }
   #veil.on { opacity: 1; transition: opacity .08s linear; }
   #poster { position: fixed; inset: 0; background: #07070b url(preview.jpg) 63% center / cover; transition: opacity .8s ease-out, visibility 0s .8s; pointer-events: none; }
   .lit #poster { opacity: 0; visibility: hidden; }
@@ -46,19 +49,30 @@
   #go { min-width: 9.5em; padding: .62em 1.5em .66em; border-radius: 2em; text-align: center; font-size: clamp(18px, 2vmin + 9px, 26px); font-weight: 650; background: rgba(10, 10, 22, .5); color: var(--ink); transition: background .3s, color .3s; }
   .lit #go { background: #f2ece2; color: #140c12; }
   #credits { position: fixed; left: calc(16px + env(safe-area-inset-left)); bottom: calc(12px + env(safe-area-inset-bottom)); font-size: 14px; color: var(--ink); opacity: .75; text-shadow: var(--shade); padding: 6px 4px; transition: opacity .35s; } #credits:hover { opacity: 1; } .on-road #credits { opacity: 0; visibility: hidden; }
-  #rest { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; background: rgba(7, 7, 11, .5); text-align: center; text-shadow: var(--shade); opacity: 0; visibility: hidden; transition: opacity .15s; pointer-events: none; font-size: clamp(16px, 2vmin + 7px, 22px); } #rest b { font-size: 1.6em; font-weight: 650; }
+  #rest { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; background: rgba(7, 7, 11, .5); padding: 0 5vw 12vh; text-align: center; text-shadow: var(--shade); opacity: 0; visibility: hidden; transition: opacity .15s; pointer-events: none; font-size: clamp(16px, 2vmin + 7px, 22px); } #rest b { font-size: 1.6em; font-weight: 650; }
   .resting #rest { opacity: 1; visibility: visible; }
-  #card { position: fixed; z-index: 3; left: calc(18px + env(safe-area-inset-left)); top: calc(18px + env(safe-area-inset-top)); width: min(330px, calc(100vw - 36px)); padding: 16px 18px 18px; border-radius: 14px; background: #f2ece2; color: #140c12; font-size: 16px; line-height: 1.35; opacity: 0; visibility: hidden; transform: translateY(-8px); transition: opacity .3s, transform .4s cubic-bezier(.2, .8, .2, 1), visibility 0s .3s; }
+  #rest dl { display: none; grid-template-columns: auto auto auto auto; gap: 8px 12px; margin-top: 20px; align-items: center; justify-items: start; font-size: clamp(14px, 1vmin + 8px, 17px); } #rest dt { justify-self: end; white-space: nowrap; } #rest dt:nth-of-type(even) { margin-left: 22px; } #rest dd { margin: 0; white-space: nowrap; }
+  [data-by=keys] #rest dl.keys, [data-by=mouse] #rest dl.keys, [data-by=pad] #rest dl.pad { display: grid; } @media (max-height: 520px) { #rest dl { display: none !important; } }
+  #card { position: fixed; z-index: 3; left: calc(18px + env(safe-area-inset-left)); top: calc(18px + env(safe-area-inset-top)); width: min(340px, calc(100vw - 36px)); padding: 16px 18px 18px; border-radius: 14px; background: #f2ece2; color: #140c12; font-size: 16px; line-height: 1.35; opacity: 0; visibility: hidden; transform: translateY(-8px); transition: opacity .3s, transform .4s cubic-bezier(.2, .8, .2, 1), visibility 0s .3s; }
   #card.on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
-  #card p { font-weight: 600; padding-right: 34px; } #card p + p, #card .row + p { margin-top: 14px; } #card a { color: inherit; } #card .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  #card .row a { display: grid; place-items: center; min-height: 44px; padding: 0 16px; border-radius: 22px; text-decoration: none; font-weight: 650; box-shadow: inset 0 0 0 1.5px rgba(20, 12, 18, .4); } #card .row a:hover { box-shadow: inset 0 0 0 2px #140c12; } #card a.main { background: #140c12; color: #f2ece2; }
-  #shut { position: absolute; right: 4px; top: 4px; width: 44px; height: 44px; display: grid; place-items: center; } #shut svg { width: 18px; height: 18px; filter: none; stroke-width: 2.2; }
-  @media (max-aspect-ratio: 1/1) { #card { top: calc(66px + env(safe-area-inset-top)); left: 18px; } }
-  @media (max-height: 460px) { #card { padding: 10px 14px 12px; font-size: 14px; } #card p + p, #card .row + p { margin-top: 8px; } #card .row { margin-top: 6px; } }
+  #reel { display: block; width: calc(100% + 36px); margin: -16px -18px 14px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px 14px 0 0; background: #c9a48f; }
+  #card p { font-weight: 500; } #card p.head { font-weight: 700; font-size: 18px; line-height: 1.25; } #card p.small { font-weight: 600; } #card p + p { margin-top: 6px; } #card .row + p { margin-top: 12px; } #card a { color: inherit; } #card .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  #card .row a { display: grid; place-items: center; min-height: 44px; padding: 0 16px; border-radius: 22px; text-decoration: none; font-weight: 650; box-shadow: inset 0 0 0 1.5px rgba(20, 12, 18, .4); } #card .row a:hover { box-shadow: inset 0 0 0 2px #140c12; } #card a.main { background: #140c12; color: #f2ece2; } #card .soon { display: grid; place-items: center; min-height: 44px; padding: 0 16px; border-radius: 22px; font-weight: 650; background: rgba(20, 12, 18, .1); }
+  #shut { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: rgba(242, 236, 226, .92); } #shut svg { width: 18px; height: 18px; filter: none; stroke-width: 2.2; }
+  @media (max-aspect-ratio: 1/1) { #card { top: calc(66px + env(safe-area-inset-top)); left: 18px; } .carded.resting #rest { place-content: start center; padding-top: calc(572px + env(safe-area-inset-top)); } }
+  @media (max-aspect-ratio: 1/1) and (max-height: 760px) { #card { top: calc(10px + env(safe-area-inset-top)); padding: 12px; grid-template-columns: 124px 1fr; column-gap: 12px; font-size: 15px; } #card.on { display: grid; } #cardtext { display: contents; } #cardtext > * { grid-column: 1 / -1; } #reel { width: 100%; height: 100%; min-height: 93px; margin: 0; aspect-ratio: auto; border-radius: 8px; } #card p.head { grid-column: 2; font-size: 16px; line-height: 1.25; padding-right: 38px; align-self: center; } #card p.head + p { margin-top: 10px; } #card .row { margin-top: 8px; } #card .row + p { margin-top: 9px; } .carded #tools { visibility: hidden; } .carded.resting #rest { padding-top: calc(340px + env(safe-area-inset-top)); } } /* a small phone, upright: the film beside the first line, so that the way on stays free */
+  @media (max-height: 560px) and (min-aspect-ratio: 1/1) { #card.on { display: grid; } #card { grid-template-columns: 210px 1fr; column-gap: 16px; width: min(560px, calc(100vw - 100px)); padding: 0 54px 0 0; font-size: 14px; overflow: hidden; } #reel { width: 100%; height: 100%; margin: 0; aspect-ratio: auto; border-radius: 14px 0 0 14px; } #cardtext { padding: 12px 0; } #card p.head { font-size: 16px; } #card .row { margin-top: 7px; } #card .row + p { margin-top: 7px; } .carded.resting #rest { visibility: hidden; } }
   kbd { display: inline-grid; place-items: center; min-width: 1.9em; height: 1.9em; padding: 0 .4em; margin: 0 .12em; border-radius: .4em; font: inherit; font-weight: 650; background: rgba(10, 10, 22, .55); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .6); } #hint span { display: inline-block; white-space: nowrap; margin: .15em .2em; padding: .3em .85em; border-radius: 1.6em; background: rgba(10, 10, 22, .5); }
   #hint { position: fixed; left: 0; right: 0; bottom: calc(8vh + env(safe-area-inset-bottom)); text-align: center; font-size: clamp(15px, 2.1vmin + 7px, 22px); letter-spacing: .01em; text-shadow: var(--shade); opacity: 0; transition: opacity .9s; pointer-events: none; }
-  #hint.on { opacity: 1; }
-  #tools { position: fixed; right: calc(10px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); display: flex; } #tools button { opacity: .7; } #full .in, #full[aria-pressed=true] .out { display: block; } #full .out, #full[aria-pressed=true] .in { display: none; }
+  #hint.on { opacity: 1; transition-duration: .25s; } .driving[data-by=touch] #hint { left: calc(8px + env(safe-area-inset-left)); right: calc(96px + env(safe-area-inset-right)); }
+  #tools { position: fixed; right: calc(10px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); display: flex; transition: opacity .3s; } #tools button { opacity: .75; } #tools button[hidden] { display: none !important; }
+  /* while one drives the screen is empty: the buttons come when the mouse moves; on a phone the pause stays, faint, and in the park the other vehicle and the clip */
+  #tools .d, .driving #tools .p, .driving:not(.park) #tools .toy { display: none; } .driving.park #tools .d, .driving #tools #pause, .driving.moving #tools .p { display: grid; }
+  .driving #tools { opacity: 0; pointer-events: none; } .driving.moving #tools { opacity: 1; pointer-events: auto; } .driving[data-by=touch] #tools { opacity: 1; pointer-events: auto; gap: 8px; } .driving[data-by=touch] #tools button { opacity: .85; background: rgba(10, 10, 22, .2); }
+  #thumbs { position: fixed; right: calc(14px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); display: none; gap: 12px; pointer-events: none; } .driving[data-by=touch] #thumbs { display: grid; }
+  .thumb { position: relative; width: 70px; height: 70px; display: grid; place-content: center; justify-items: center; gap: 1px; border-radius: 50%; font-size: 11.5px; font-weight: 600; color: rgba(255, 255, 255, .8); background: rgba(10, 10, 22, .2); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .3); text-shadow: var(--shade); transition: background .1s, box-shadow .2s; } .thumb svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .thumb.down { background: rgba(10, 10, 22, .5); }
+  .tell { opacity: 1 !important; background: #f2ece2 !important; color: #140c12; text-shadow: none; box-shadow: none; } [data-say]::after { content: attr(data-say); position: absolute; right: calc(100% + 8px); padding: .35em .8em; border-radius: 1.4em; background: rgba(10, 10, 22, .55); color: var(--ink); font-size: 16px; white-space: nowrap; opacity: 0; transition: opacity .3s; pointer-events: none; } .tell::after { opacity: 1; } #tools [data-say] { position: relative; } #tools [data-say]::after { right: 0; top: calc(100% + 8px); }
+  #full .in, #full[aria-pressed=true] .out { display: block; } #full .out, #full[aria-pressed=true] .in { display: none; }
   #hush .waves { transition: opacity .2s; } #hush .off { opacity: 0; }
   #hush[aria-pressed=true] .waves { opacity: 0; } #hush[aria-pressed=true] .off { opacity: 1; }
   button { appearance: none; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: 0; touch-action: manipulation; }
@@ -68,7 +82,7 @@
   .round:hover { background: rgba(10, 10, 20, .28); opacity: 1; } .round:active { transform: scale(.94); }
   button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   #end { position: fixed; left: 0; right: 0; bottom: calc(7vh + env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 14px; opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity .35s, transform .5s cubic-bezier(.2, .8, .2, 1), visibility 0s .35s; pointer-events: none; }
-  #end.on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; } #end.on > * { pointer-events: auto; }
+  #end.on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; } #end.on > #row, #end.on > #clip { pointer-events: auto; } #end.way > :not(#row), #end.rest > #word, #end.rest > #stars, #end.rest > #tip { display: none; } #end.rest { z-index: 2; }
   #end::before { content: ""; position: absolute; z-index: -1; inset: -70px max(-60px, calc(50% - 420px)) -140px; background: radial-gradient(closest-side, rgba(8, 7, 18, .62), rgba(8, 7, 18, .38) 55%, transparent); pointer-events: none; }
   #word { font-size: clamp(19px, 2.4vmin + 9px, 28px); font-weight: 600; letter-spacing: .005em; text-shadow: var(--shade); }
   #tip { font-size: clamp(14px, 1.2vmin + 9px, 18px); max-width: 24em; text-align: center; text-wrap: balance; opacity: .85; text-shadow: var(--shade); } #tip:empty { display: none; }
@@ -95,7 +109,15 @@
 <div id="start"><svg id="name" viewBox="0 0 1492.26 136" role="img" aria-label="Stunt Studio"><g fill="#f2ece2" fill-rule="evenodd" transform="matrix(1 0 -0.21256 1 31.26 25)"><path d="M17.90 0.57L123.29 0.57L123.29 22.45L34.30 22.45A8.45 8.45 0 0 0 25.85 30.90A8.45 8.45 0 0 0 34.30 39.35L105.39 39.35L123.29 57.25L123.29 82.10L105.39 100.00L0.00 100.00L0.00 78.13L88.99 78.13A8.45 8.45 0 0 0 97.44 69.67A8.45 8.45 0 0 0 88.99 61.22L17.90 61.22L0.00 43.33L0.00 18.47Z"/><path d="M136.22 0.57L255.53 0.57L255.53 22.45L208.80 22.45L208.80 100.00L182.95 100.00L182.95 22.45L136.22 22.45Z"/><path d="M268.45 0.57L294.31 0.57L294.31 37.36A40.77 40.77 0 0 0 335.07 78.13A40.77 40.77 0 0 0 375.84 37.36L375.84 0.57L401.69 0.57L401.69 82.10L383.79 100.00L286.35 100.00L268.45 82.10Z"/><path d="M417.60 100.00L443.45 100.00L443.45 61.22A38.78 38.78 0 0 1 482.22 22.45A38.78 38.78 0 0 1 521.00 61.22L521.00 100.00L546.85 100.00L546.85 18.47L528.96 0.57L417.60 0.57Z"/><path d="M559.78 0.57L679.09 0.57L679.09 22.45L632.36 22.45L632.36 100.00L606.51 100.00L606.51 22.45L559.78 22.45Z"/><path d="M750.68 0.57L856.07 0.57L856.07 22.45L767.09 22.45A8.45 8.45 0 0 0 758.63 30.90A8.45 8.45 0 0 0 767.09 39.35L838.18 39.35L856.07 57.25L856.07 82.10L838.18 100.00L732.78 100.00L732.78 78.13L821.77 78.13A8.45 8.45 0 0 0 830.22 69.67A8.45 8.45 0 0 0 821.77 61.22L750.68 61.22L732.78 43.33L732.78 18.47Z"/><path d="M869.00 0.57L988.31 0.57L988.31 22.45L941.58 22.45L941.58 100.00L915.73 100.00L915.73 22.45L869.00 22.45Z"/><path d="M1001.24 0.57L1027.09 0.57L1027.09 37.36A40.77 40.77 0 0 0 1067.85 78.13A40.77 40.77 0 0 0 1108.62 37.36L1108.62 0.57L1134.47 0.57L1134.47 82.10L1116.57 100.00L1019.13 100.00L1001.24 82.10Z"/><path d="M1150.38 0.57L1251.80 0.57L1277.65 26.42L1277.65 74.15L1251.80 100.00L1150.38 100.00ZM1176.23 22.45L1223.96 22.45A27.84 27.84 0 0 1 1251.80 50.29A27.84 27.84 0 0 1 1223.96 78.13L1176.23 78.13Z"/><path d="M1292.56 0.57L1318.41 0.57L1318.41 100.00L1292.56 100.00Z"/><path d="M1359.18 0.57L1430.77 0.57L1456.62 26.42L1456.62 74.15L1430.77 100.00L1359.18 100.00L1333.33 74.15L1333.33 26.42ZM1387.02 78.13A27.84 27.84 0 0 1 1359.18 50.29L1359.18 50.29A27.84 27.84 0 0 1 1387.02 22.45L1402.93 22.45A27.84 27.84 0 0 1 1430.77 50.29L1430.77 50.29A27.84 27.84 0 0 1 1402.93 78.13Z"/></g></svg><div id="go">Loading</div></div>
 <a id="credits" href="credits.html" target="_blank" rel="noopener">Credits</a>
 <div id="hint" aria-live="polite"></div>
-<div id="rest" role="status"><b>Paused</b><span id="resttext">Click to go on</span></div>
+<div id="rest" role="status"><b>Paused</b><span id="resttext">Click to go on</span>
+  <dl class="keys"><dt><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></dt><dd>drive</dd><dt><kbd>R</kbd></dt><dd>again</dd><dt><kbd>Shift</kbd></dt><dd>nitrous</dd><dt><kbd>C</kbd></dt><dd>the other vehicle</dd><dt><kbd id="backkey">Backspace</kbd></dt><dd>turn back time</dd><dt><kbd>N</kbd></dt><dd>on to the next place</dd><dt><kbd>Space</kbd></dt><dd>handbrake</dd><dt><kbd>X</kbd></dt><dd>save a clip</dd></dl>
+  <dl class="pad"><dt><kbd>RT</kbd><kbd>LT</kbd></dt><dd>gas, brake</dd><dt><kbd>Y</kbd></dt><dd>again</dd><dt><kbd>B</kbd></dt><dd>nitrous</dd><dt><kbd>X</kbd></dt><dd>handbrake</dd><dt><kbd>LB</kbd></dt><dd>turn back time</dd><dt><kbd>RB</kbd></dt><dd>save a clip</dd><dt><kbd>◄</kbd><kbd>►</kbd></dt><dd>the other vehicle</dd><dt><kbd>▲</kbd></dt><dd>on to the next place</dd></dl>
+</div>
+<div id="thumbs" aria-hidden="true">
+  <div class="thumb" data-as="time" data-say="hold: turn back time"><svg viewBox="0 0 24 24"><path d="M12 6.500L5.500 12l6.500 5.500zM19.500 6.500L13 12l6.500 5.500z"/></svg>time</div>
+  <div class="thumb" data-as="nitro" data-say="hold: nitrous"><svg viewBox="0 0 24 24"><path d="M12 4.500a7.500 7.500 0 1 1-7.200 5.400"/></svg>nitrous</div>
+  <div class="thumb" data-as="brake"><svg viewBox="0 0 24 24"><path d="M6 9.500l6 6 6-6"/></svg>brake</div>
+</div>
 <div id="end" role="group" aria-label="The end of this try">
   <div id="word"></div>
   <div id="stars" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.2 1.2-6.5L2.5 9.5l6.6-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.2 1.2-6.5L2.5 9.5l6.6-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.2 1.2-6.5L2.5 9.5l6.6-.9z"/></svg></div>
@@ -103,15 +125,18 @@
   <div id="row">
     <button id="again" class="round" title="Again (R)" aria-label="Again"><svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4 4.2v4.3h4.3"/></svg></button>
     <button id="next" class="round" title="On" aria-label="On to the next one"><svg viewBox="0 0 24 24"><path d="M5 12h13"/><path d="M12.5 6l6 6-6 6"/></svg></button>
-    <button id="car" class="round" hidden title="The other car (C)" aria-label="The other car"><svg viewBox="0 0 24 24"><path d="M2.500 15.500v-4h9V7h5l3 4.500h2v4h-1.700M8.700 15.500h6.600M2.500 15.500h1.700"/><circle cx="6.500" cy="16" r="2"/><circle cx="17.500" cy="16" r="2"/></svg></button>
+    <button id="car" class="round car" title="The other vehicle (C)" aria-label="The other vehicle"><svg viewBox="0 0 24 24"><path d="M2.500 15.500v-4h9V7h5l3 4.500h2v4h-1.700M8.700 15.500h6.600M2.500 15.500h1.700"/><circle cx="6.500" cy="16" r="2"/><circle cx="17.500" cy="16" r="2"/></svg></button>
   </div>
   <div id="clip">
-    <button id="save" data-state="idle" title="Make an upright video of this try, on this device"><svg viewBox="0 0 24 24"><path d="M12 4v10.5"/><path d="M7.5 10.5L12 15l4.500-4.500"/><path d="M5 19.500h14"/></svg><span id="savetext">Save this as a clip</span></button>
+    <button id="save" data-state="idle" title="Make an upright video of it, on this device (X)"><svg viewBox="0 0 24 24"><path d="M12 4v10.5"/><path d="M7.5 10.5L12 15l4.500-4.500"/><path d="M5 19.500h14"/></svg><span id="savetext">Save this as a clip</span></button>
   </div>
 </div>
-<div id="card" role="complementary" aria-label="More of Stunt Studio"><button id="shut" title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button><div id="cardtext" style="display:block;margin:0"></div></div>
-<div id="tools"><button id="full" class="round" hidden aria-pressed="false" title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 24 24"><path class="in" d="M4.5 9V4.500H9M15 4.500h4.500V9M19.500 15v4.500H15M9 19.500H4.500V15"/><path class="out" d="M9 4.500V9H4.500M19.500 9H15V4.500M15 19.500V15h4.500M4.500 15H9v4.500"/></svg></button>
-<button id="hush" class="round" aria-pressed="false" title="Quiet (M)" aria-label="Quiet"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><g class="waves"><path d="M15.500 9.300a4 4 0 0 1 0 5.400"/><path d="M18 6.800a7.500 7.500 0 0 1 0 10.400"/></g><path class="off" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
+<div id="card" role="complementary" aria-label="More of Stunt Studio"><button id="shut" title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button><video id="reel" muted loop playsinline preload="none" aria-label="A giant toilet flushes"></video><div id="cardtext"></div></div>
+<div id="tools"><button class="round car d toy" data-as="car" data-say="the monster truck" title="The other vehicle (C)" aria-label="The other vehicle"><svg viewBox="0 0 24 24"><path d="M2.500 13.500v-4h9V5h5l3 4.500h2v4h-1.700M9.500 13.500h5M2.500 13.500h.5"/><circle cx="6.300" cy="15.500" r="3.200"/><circle cx="17.700" cy="15.500" r="3.200"/></svg></button>
+<button id="clipnow" class="round d toy" data-as="clip" data-say="saves a clip" title="Save the last 15 seconds (X)" aria-label="Save the last 15 seconds"><svg viewBox="0 0 24 24"><path d="M12 4v10.500"/><path d="M7.500 10.500L12 15l4.500-4.500"/><path d="M5 19.500h14"/></svg></button>
+<button id="pause" class="round d" title="Pause (P)" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M9 5.500v13M15 5.500v13"/></svg></button>
+<button id="full" class="round p" hidden aria-pressed="false" title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 24 24"><path class="in" d="M4.5 9V4.500H9M15 4.500h4.500V9M19.500 15v4.500H15M9 19.500H4.500V15"/><path class="out" d="M9 4.500V9H4.500M19.500 9H15V4.500M15 19.500V15h4.500M4.500 15H9v4.500"/></svg></button>
+<button id="hush" class="round p" aria-pressed="false" title="Quiet (M)" aria-label="Quiet"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><g class="waves"><path d="M15.500 9.300a4 4 0 0 1 0 5.400"/><path d="M18 6.800a7.500 7.500 0 0 1 0 10.400"/></g><path class="off" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
 </div>
 <div id="veil"></div>
 <div id="sorry" role="alert"><p id="why">This browser is too old for the game. A newer Chrome, Edge, Firefox or Safari can play it.</p><button id="retry" hidden>Try again</button></div>

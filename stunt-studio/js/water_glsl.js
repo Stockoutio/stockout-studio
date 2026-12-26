@@ -318,7 +318,7 @@ void main() {
   // what comes through: the car under water, the evening behind a sheet
   float crest = sat((a.w * .16 + b.w * .7) * uSeaP.y * .8 + .15); vec3 body = uSeaB * (.75 + .5 * gust) * (1. + 3.4 * clamp(lean, -.28, .4)) + uSeaB * vec3(1.3, 2.2, 1.5) * crest * crest * (.5 + 2. * pow(sat(dot(d, uSun)), 3.));
   body = mix(body, uSeaB * vec3(.9, 1.25, 1.1) * (.7 + .5 * sat(n.z)), ball); vec3 nv = transpose(uRay) * n; vec2 off = nv.yz * vec2(1. / uZ2.z, 1.) * -.035 * min(1., ball > .3 ? th : 1.5) / max(.15, w * .06), u1 = clamp(vUV + off, vec2(.002), vec2(.998)); float zb = sw(u1); if (zb < w) { u1 = vUV; zb = zs; }
-  vec3 back = dec(textureLod(uCol, u1, 0.).rgb); float L = zb > 9e5 ? 60. : (zb - w) * length(rr); L = mix(L, th * .8, ball); vec3 tr = exp(-uSig * L);
+  vec3 back = dec(textureLod(uCol, u1, 0.).rgb); if (uSeaP.y < .1) body *= mix(mix(.25, 1., smoothstep(0., .05, dot(back, vec3(.3, .5, .2)))), 1., ball); float L = zb > 9e5 ? 60. : (zb - w) * length(rr); L = mix(L, th * .8, ball); vec3 tr = exp(-uSig * L);
   float sunT = pow(sat(dot(d, uSun)), 6.); vec3 glow = uSunC * (.10 + .9 * sunT) * exp(-uSig * (L * .8 + .2)) * (1. - exp(-L * 2.5)) * vec3(.75, .95, .62) * ball * .3;
   vec3 col = refl * F + (back * tr + body * (1. - tr) + glow) * (1. - F);
   { vec3 h = normalize(uSun + v); vec2 sh = -h.xy / h.z - s; float w2 = var + .0009 + .02 * sat(foam), pp = exp(-dot(sh, sh) / w2) / (PI * w2), nz = max(v.z, .05), Fs = .02 + .98 * pow(1. - sat(dot(h, v)), 5.), gl = Fs * pp / (4. * nz * h.z * h.z * h.z * h.z), tw = fm < 6. ? mix(1., 3. * step(.72, h21(floor(P / max(fm * 2., .02)) + floor(uSeaP.x * 9.))), .55 * sat(1.4 - fm / 4.)) : 1., w3 = .16 + var;

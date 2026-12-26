@@ -5,8 +5,12 @@
 import { TRI, program, use, set, texture, target } from './gfx_gl.js';
 import { createSky } from './gfx_sky.js';
 import { buildCourse, uploadCourse } from './gfx_mesh.js';
-import { readCar, uploadCar, carBones, carSlots } from './car.js';
+import { readCar, uploadCar, carBones, carSlots, carSwing, BONES, SLOTS, DENTS } from './car.js';
 import { createWater, above } from './water.js';
+import { createPark, V_PARK, F_PARK } from './gfx_park.js';
+import { poolD, openSea } from './park_ground.js';
+import { createThings, V_THING, V_THINGZ, F_THING } from './gfx_things.js';
+import { createRing, F_RING } from './gfx_ring.js';
 import { F_AMBC, F_WAVES, F_SEA, F_SKY, V_ROAD, F_ROAD, V_CAR, F_CAR, V_CARZ, F_NONE, V_WHEELPIC, F_WHEELPIC, F_WHEELRING, V_DISC, F_DISC, V_WATER, F_WATER, F_DOWN, F_UP, F_EXPO, F_LENS, F_LOW, F_LAY, V_LENS } from './gfx_glsl.js';
 
 const D = Math.PI / 180, NEAR = .12, FAR = 9000, HIST = 240;
@@ -36,8 +40,16 @@ const STEPS = [
 const FARTRI = `out vec2 vUV; void main() { vUV = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(vUV * 2. - 1., 1., 1.); }`;
 /** eight small clouds, thin and torn, in units of their own; sky.place puts them somewhere */
 const LOWS = [901, 902, 903, 904, 905, 906, 907, 908].map((seed, i) => ({ type: 3, at: [0, 0, -1e5], k: .05, w: 5, d: 3.6, base: 0, top: [1900, 1500, 2100, 1600, 1900, 1500, 1800, 2000][i], sig: .0042, sq: 1, wisp: 2.1, bump: 1.25, soft: 260, fall: .3, peak: .1 - .2 * (i % 2), lean: .15, seed }));
+const PARK_SKY = 109, PARK_KEY = 17;      // the park: the whole sky is turned so far that the sun stands to the right behind the start; how high its light falls
 const EYE_LIGHT = .7;      // how strong the soft light on the car is, 0 = none
-const BONES = 16, SLOTS = 32, DEF = `#define BONES ${BONES}\n#define SLOTS ${SLOTS}\n`;
+const DEF = `#define BONES ${BONES}\n#define SLOTS ${SLOTS}\n#define DENTS ${DENTS}\n`;
+
+/** the eye in the park. The open sea's swell does not reach the deck and the pool; and where the eye has to come up, out of the pool's water or over a wave beside the park,
+ *  it turns with it: the car P stays where it was in the picture */
+export function parkEye(c, P, waves, t) {
+  const to = above(c, waves, t, 0, openSea(c.at[0], c.at[1])), a = unit(sub(P, c.at)), b = unit(sub(P, to.at)), r = [...cross(a, b), 1 + dot(a, b)], n = Math.hypot(...r) || 1, [x, y, z, u] = r.map(v => v / n), [X, Y, Z, W] = c.q;
+  return { ...to, q: [u * X + x * W + y * Z - z * Y, u * Y - x * Z + y * W + z * X, u * Z + x * Y - y * X + z * W, u * W - x * X - y * Y - z * Z] };
+}
 
 export async function createGfx(canvas, { quality = 'auto', anyway = false } = {}) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
@@ -66,7 +78,7 @@ export async function createGfx(canvas, { quality = 'auto', anyway = false } = {
     ['ambc', TRI, F_AMBC],
     ['low', TRI, F_LOW],
     ['lay', TRI, F_LAY]]);
-  const LATE = [['pic', V_WHEELPIC, F_WHEELPIC],
+  const LATE = [['pic', V_WHEELPIC, F_WHEELPIC], ['gauge', TRI, F_RING],
     ['ring', TRI, F_WHEELRING],
     ['disc', V_DISC, F_DISC],
     ['water', V_WATER, F_WATER]];
@@ -123,6 +135,16 @@ export async function createGfx(canvas, { quality = 'auto', anyway = false } = {
     if (to !== step) { if (to < step && ++meter.fell > 1) meter.top = to; step = to; meter.over = meter.under = 0; meter.wait = now + 1200; meter.ms = 0; meter.pace = 16.7; fit(); sky.size(...S.sky); }
   }
 
+  // ---- the corner of the Stunt Park: its own shader, its own shadow for what is far off, the sky turned round
+  let parkS = null, things = null, inPool = false; const gauge = createRing(), dents = new Float32Array(DENTS * 8);
+  function parkShadow(sa, sb, kd, draw) {      // once: the sun does not move
+    const n = small ? 1024 : 2048, t = texture(gl, { w: n, h: n, fmt: Z24, filter: gl.LINEAR }); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL); const f = target(gl, [], t); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
+    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const p of course.pieces) for (let i = 0; i < 3; i++) { const v = dot([sa, sb, kd][i], p.mid); lo[i] = Math.min(lo[i], v - p.rad); hi[i] = Math.max(hi[i], v + p.rad); }
+    const h = [0, 1, 2].map(i => (hi[i] - lo[i]) / 2), m = [0, 1, 2].map(i => (hi[i] + lo[i]) / 2), M = [sa[0] / h[0], sb[0] / h[1], -kd[0] / h[2], 0, sa[1] / h[0], sb[1] / h[1], -kd[1] / h[2], 0, sa[2] / h[0], sb[2] / h[1], -kd[2] / h[2], 0, -m[0] / h[0], -m[1] / h[1], m[2] / h[2], 1];
+    into(f); gl.clear(gl.DEPTH_BUFFER_BIT); use(gl, P.roadz, { uVP: M, uEyeW: [0, 0, 0] }); gl.bindVertexArray(cm.vao); for (const p of course.pieces) gl.drawElements(gl.TRIANGLES, p.count, gl.UNSIGNED_INT, p.first * 4);
+    return { t, f, u: mul([.5, 0, 0, 0, 0, .5, 0, 0, 0, 0, .5, 0, .5, .5, .5, 1], M), look: lookName, free() { t.free(); f.free(); } };
+  }
+
   const layers = [];
   // the live water: made some seconds after the first picture, when the machine has shown what it can; a step lower the next time if a splash made the pictures halt
   let water = null, waterQ = -1; function waterCare(now) {
@@ -133,7 +155,9 @@ export async function createGfx(canvas, { quality = 'auto', anyway = false } = {
   }
   const g = {
     gl, canvas, get inner() { return { T, sky, P, WAVES, meter }; },
-    course(buffer) { if (cm) cm.free(); course = buildCourse(buffer); cm = uploadCourse(gl, course); prev = null; course.high = Math.max(...course.pieces.map(p => p.mid[2])) > 600; sky.place(lowClouds(course)); return course; },
+    course(buffer) { if (cm) cm.free(); if (parkS) { parkS.free(); parkS = null; } course = buildCourse(buffer); cm = uploadCourse(gl, course); prev = null; course.high = Math.max(...course.pieces.map(p => p.mid[2])) > 600; sky.place(lowClouds(course)); return course; },
+    /** the corner of the Stunt Park in place of a course (nothing to load: worked out here, about a second) */
+    park(o) { if (cm) cm.free(); if (parkS) { parkS.free(); parkS = null; } if (!P.park) make([['park', V_PARK, F_PARK], ['thing', V_THING, F_THING], ['thingz', V_THINGZ, F_NONE]]); course = cm = createPark(gl, { k: small ? 2 : 4, ...o }); if (!things) things = createThings(gl, { parked: o && o.parked, small }); prev = null; sky.place([]); return course; },
     car(buffer, { paint } = {}) {
       if (cmesh) cmesh.free(); car = readCar(buffer, { step: small ? 1 : 0 }); cmesh = uploadCar(gl, car); slots = carSlots(car, paint && !paint.length ? paint : paint ? { paint } : {}); { const i = car.meta.slots.findIndex(s => s[0] === 'lamp_tail') * 12 + 8; slots[i] = 1.15; slots[i + 1] = .004; slots[i + 2] = .022; } discs = null;
     },
@@ -173,14 +197,16 @@ export async function createGfx(canvas, { quality = 'auto', anyway = false } = {
   function camera(c, aspect) { const F = turn(c.q, [1, 0, 0]), R = turn(c.q, [0, 1, 0]), U = turn(c.q, [0, 0, 1]), ty = Math.tan(c.fov_deg * D / 2), tx = ty * aspect, A = (FAR + NEAR) / (FAR - NEAR), B = 2 * FAR * NEAR / (FAR - NEAR);
     return { at: [...c.at], F, R, U, tx, ty, A, B, vp: [R[0] / tx, U[0] / ty, F[0] * A, F[0], R[1] / tx, U[1] / ty, F[1] * A, F[1], R[2] / tx, U[2] / ty, F[2] * A, F[2], 0, 0, -B, 0], ray: [...F, ...R.map(v => v * tx), ...U.map(v => v * ty)] }; }
 
+  /** the folds of this picture: f.dents = [{at, dir, deep, wide}], deepest first */
+  function folds(f) { const l = f.dents || [], n = Math.min(step === 0 ? 4 : DENTS, l.length); for (let i = 0; i < n; i++) { const d = l[i]; dents.set([d.at[0], d.at[1], d.at[2], d.deep, d.dir[0], d.dir[1], d.dir[2], Math.max(.05, d.wide)], i * 8); } return { uDent: dents, uDentN: n }; }
   function frame(f) {
     if (!f || !f.cam || !car) return; lastF = f; const dt = Math.min(.1, Math.max(0, f.dt)); clock += dt; count++; if (!T) fit(); firstSky(); if (LATE.length && sky.painted && count > 2) make(LATE.splice(0)); if (!discs && P.disc && ['pic', 'ring', 'disc'].every(k => P[k].done())) wheelDisc(); const wetReady = P.water && P.water.done(); measureBegin();
-    if (count % S.every === 0 && !shotSize) sky.step(S.tiles, clock); const N = sky.now(), def = sky.def(), sunAz = sky.sunAz(), sun = dirOf(sunAz / D, L.key);
-    const cam = camera(above(f.cam, WAVES, f.t), cw / ch), E = cam.at, px = 2 * cam.ty / rh, pose = f.pose, cX = turn(pose.subarray ? [pose[3], pose[4], pose[5], pose[6]] : pose.slice(3), [1, 0, 0]), q = [pose[3], pose[4], pose[5], pose[6]], cY = turn(q, [0, 1, 0]), cZ = turn(q, [0, 0, 1]), cP = [pose[0] - E[0], pose[1] - E[1], pose[2] - E[2]], carM = frameM(cX, cY, cZ, cP), carI = inv(carM);
+    if (count % S.every === 0 && !shotSize) sky.step(S.tiles, clock); const N = sky.now(), def = sky.def(), park = !!(course && course.park), way = park ? PARK_SKY * D : 0, sunAz = sky.sunAz() + way, sun = dirOf(sunAz / D, L.key), round = v => [v[0] * Math.cos(way) - v[1] * Math.sin(way), v[0] * Math.sin(way) + v[1] * Math.cos(way), v[2]];
+    const cam = camera(park ? parkEye(f.cam, f.pose, WAVES, f.t) : above(f.cam, WAVES, f.t), cw / ch), E = cam.at, px = 2 * cam.ty / rh, pose = f.pose, cX = turn(pose.subarray ? [pose[3], pose[4], pose[5], pose[6]] : pose.slice(3), [1, 0, 0]), q = [pose[3], pose[4], pose[5], pose[6]], cY = turn(q, [0, 1, 0]), cZ = turn(q, [0, 0, 1]), cP = [pose[0] - E[0], pose[1] - E[1], pose[2] - E[2]], carM = frameM(cX, cY, cZ, cP), carI = inv(carM);
     const road = course ? course.under([pose[0], pose[1], pose[2]]) : { n: [0, 0, 1], p: [0, 0, -1e3], w: 0, dist: 1e3 }, rp = sub(road.p, E), pl = [...road.n, -dot(road.n, rp)], near = road.w > .01;
-    carBones(car, f.wheels, bones, f.loose); const spin = Math.min(1, Math.max(0, (Math.abs(f.speed) - 9) / 14));
-    const light = { uRnd: rnd, uAmbC: ambT, uSunAz: sunAz, uSkyA: N.a, uSkyB: N.b, uSkyT: [N.mix, clock - N.ta, clock - N.tb, Math.max(0, Math.log2(px * S.sky[0] / 9))], uSun: sun, uSunC: L.sun, uSeaB: L.sea, uEyeW: E, uHaze: [L.haze[0], L.haze[1], 0, L.glint] };
-    const high = course && course.high, kd = dirOf(sunAz / D + (high ? L.keyAz : 0), high ? L.keyEl : L.key), looks = {};
+    const sw = car.meta.swing, hang = sw && !(f.loose && f.loose[sw.name]) ? carSwing(sw, f.hist) : null; carBones(car, f.wheels, bones, hang ? { ...f.loose, [sw.name]: hang } : f.loose); const fold = folds(f), broken = f.broken || {}; const spin = Math.min(1, Math.max(0, (Math.abs(f.speed) - 9) / 14));
+    const light = { uRnd: rnd, uAmbC: ambT, uWind: round([.883, .469, 0]).slice(0, 2), uSunAz: sunAz, uSkyA: N.a, uSkyB: N.b, uSkyT: [N.mix, clock - N.ta, clock - N.tb, Math.max(0, Math.log2(px * S.sky[0] / 9))], uSun: sun, uSunC: L.sun, uSeaB: L.sea, uEyeW: E, uHaze: [L.haze[0], L.haze[1], 0, L.glint] };
+    const high = course && course.high, kd = dirOf(sunAz / D + (high ? L.keyAz : 0), park ? Math.max(L.key, PARK_KEY) : high ? L.keyEl : L.key), looks = {};
     // what a piece is made of: black glass in the rain, damp concrete, light concrete in the sun
     const stuff = n => looks[n] || (looks[n] = (dry => { const rain = n === 'rain', wetness = dry ? .22 : rain ? .8 : 1, roadC = dry ? L.dry : rain ? L.dry.map((v, i) => v * .06 + L.wet[i] * .9) : L.wet; return { dry, wetness, roadC, u: { uKeyC: dry ? L.keyC : L.sun, uBodyC: dry ? L.dry.map(v => v * .34) : [.05, .052, .062], uRoad: [wetness, dry ? .8 : .5, dry ? .55 : .35, 1], uRoadC: [...roadC, dry ? .5 : .75], uLineC: dry ? L.mark : L.line, uEdgeL: dry ? L.edge.map(v => v * .12) : L.edge, uRung: rain ? 1 : 0 } }; })(n === 'dry'));
     const here = stuff(road.look || (course ? course.look : 'wet')), wetness = here.wetness, roadC = here.roadC, dry = here.dry, kc = here.u.uKeyC;
@@ -195,15 +221,17 @@ export async function createGfx(canvas, { quality = 'auto', anyway = false } = {
     WAVES.forEach((w, k) => { if (k === 2 && E[2] > 700 && count > 3) return; w.list.forEach((a, i) => { w.u[i * 4] = a[0]; w.u[i * 4 + 1] = a[1]; w.u[i * 4 + 2] = a[2]; w.u[i * 4 + 3] = (a[3] - a[4] * f.t) % 6.283185; }); into(w.fb); use(gl, P.waves, { uW: w.u, uLen: w.L }); tri(); gl.bindTexture(gl.TEXTURE_2D, w.tex.tex); gl.generateMipmap(gl.TEXTURE_2D); });
 
     // the car's shadow
-    const sm = shadowMap(S.shadow), mid = [0, 1, 2].map(i => cP[i] + cZ[i] * .55), sa = unit(cross(kd, [0, 0, 1])), sb = cross(sa, kd), hs = 3.1, sr = 4; const lm = [sa[0] / hs, sb[0] / hs, -kd[0] / sr, 0, sa[1] / hs, sb[1] / hs, -kd[1] / sr, 0, sa[2] / hs, sb[2] / hs, -kd[2] / sr, 0, -dot(sa, mid) / hs, -dot(sb, mid) / hs, dot(kd, mid) / sr, 1];
-    gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); into(sm.f); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); use(gl, P.carz, { uCar: carM, uVP: lm, u_bone: bones }); gl.bindVertexArray(cmesh.vao); gl.drawElements(gl.TRIANGLES, cmesh.count, cmesh.type, 0); gl.disable(gl.POLYGON_OFFSET_FILL);
+    const sm = shadowMap(S.shadow), tall = car.box[1][2], mid = [0, 1, 2].map(i => cP[i] + cZ[i] * (tall > 2.2 ? tall * .47 : .55)), sa = unit(cross(kd, [0, 0, 1])), sb = cross(sa, kd), hs = tall > 2.2 ? 4.4 : 3.1, sr = tall > 2.2 ? 6 : 4; const lm = [sa[0] / hs, sb[0] / hs, -kd[0] / sr, 0, sa[1] / hs, sb[1] / hs, -kd[1] / sr, 0, sa[2] / hs, sb[2] / hs, -kd[2] / sr, 0, -dot(sa, mid) / hs, -dot(sb, mid) / hs, dot(kd, mid) / sr, 1];
+    gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); into(sm.f); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); use(gl, P.carz, { uCar: carM, uVP: lm, u_bone: bones, ...fold }); gl.bindVertexArray(cmesh.vao); gl.drawElements(gl.TRIANGLES, cmesh.count, cmesh.type, 0); gl.disable(gl.POLYGON_OFFSET_FILL);
     const shadow = { uShadow: sm.t, uShM: mul([.5, 0, 0, 0, 0, .5, 0, 0, 0, 0, .5, 0, .5, .5, .5, 1], lm), uShP: [1, .0016, .0016, 2 * sr] };
     if (course) {      // the course's shadow on itself, a wide map
       const wm = shadowMap(S.shadow < 1024 ? 1025 : 2048), hw = 80, dr = 700, c = [0, 1, 2].map(i => cP[i] + cam.F[i] * 48), t = 2 * hw / wm.n, k1 = dot(sa, [E[0] + c[0], E[1] + c[1], E[2] + c[2]]), k2 = dot(sb, [E[0] + c[0], E[1] + c[1], E[2] + c[2]]), o1 = k1 - Math.round(k1 / t) * t, o2 = k2 - Math.round(k2 / t) * t, wl = [sa[0] / hw, sb[0] / hw, -kd[0] / dr, 0, sa[1] / hw, sb[1] / hw, -kd[1] / dr, 0, sa[2] / hw, sb[2] / hw, -kd[2] / dr, 0, -(dot(sa, c) - o1) / hw, -(dot(sb, c) - o2) / hw, dot(kd, c) / dr, 1];
       into(wm.f); gl.clear(gl.DEPTH_BUFFER_BIT); use(gl, P.roadz, { uVP: wl, uEyeW: E }); gl.bindVertexArray(cm.vao); for (const p of course.pieces) { const m = sub(sub(p.mid, E), c), a = dot(sa, m), b = dot(sb, m); if (Math.abs(a) < hw + p.rad && Math.abs(b) < hw + p.rad) gl.drawElements(gl.TRIANGLES, p.count, gl.UNSIGNED_INT, p.first * 4); }
+      if (park && things) { things.set(f.things, course.ground.things); use(gl, P.thingz, { uVP: wl, uEyeW: E }); things.each(u => set(gl, P.thingz, u)); }
       shadow.uShadowW = wm.t; shadow.uShW = mul([.5, 0, 0, 0, 0, .5, 0, 0, 0, 0, .5, 0, .5, .5, .5, 1], wl); shadow.uShOn = 1;
     } else { shadow.uShadowW = sm.t; shadow.uShOn = 0; }
-    const carU = { ...light, ...shadow, uKeyD: kd, uKeyC: kc, uCar: carM, uVP: cam.vp, u_bone: bones, uSlot: slots, uSpin: spin, uPlane: near ? pl : [0, 0, 1, -99], uPlaneN2: [...road.n, near ? road.w : 0], uRoadC: [...roadC, 1], uRoad: [wetness, 0, 0, 0], uLampK: L.lamp, uRim: L.rim, uEyeL: [1, .9, .8].map(v => v * EYE_LIGHT * (.75 + .25 * (f.near || 0))), uAirK: 1 - Math.min(1, road.w * 1.5) };
+    const bulb = car.meta.bulb, bi = bulb ? car.names.indexOf(bulb.bone) : -1, bb = bi > 0 ? bones.subarray(16 * bi, 16 * bi + 16) : null, bp = bb ? [0, 1, 2].map(k => bb[k] * bulb.at[0] + bb[4 + k] * bulb.at[1] + bb[8 + k] * bulb.at[2] + bb[12 + k]) : bulb ? bulb.at : null;      // the floor lamp's light goes where the lamp goes
+    const carU = { ...light, ...shadow, ...fold, uBroken: [broken.lamp ? 1 : 0, broken.glass ? 1 : 0, ...car.glass], uBulb: bp && !broken.lamp ? [...[0, 1, 2].map(i => cP[i] + cX[i] * bp[0] + cY[i] * bp[1] + cZ[i] * bp[2]), bulb.power * (L.warm || 1)] : [0, 0, 0, 0], uKeyD: kd, uKeyC: kc, uCar: carM, uVP: cam.vp, u_bone: bones, uSlot: slots, uSpin: spin, uPlane: near ? pl : [0, 0, 1, -99], uPlaneN2: [...road.n, near ? road.w : 0], uRoadC: [...roadC, 1], uRoad: [wetness, 0, 0, 0], uLampK: L.lamp, uRim: L.rim, uEyeL: [1, .9, .8].map(v => v * EYE_LIGHT * (.75 + .25 * (f.near || 0))), uAirK: 1 - Math.min(1, road.w * 1.5) };
     const drawCar = u => { use(gl, P.car, { ...carU, ...u }); gl.bindVertexArray(cmesh.vao); gl.drawElements(gl.TRIANGLES, cmesh.count, cmesh.type, 0);
       if (spin > .4 && discs) { gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); use(gl, P.disc, { ...light, uCar: carM, uVP: cam.vp, u_bone: bones, uDiscs: discs, uRing: ring.r, uSpin: spin, uFlip: [0, 0, 0, 0], uEyeP: [0, 0, 0], ...u }); gl.bindVertexArray(vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 4); gl.depthMask(true); gl.disable(gl.BLEND); } };
 
@@ -214,10 +242,13 @@ export async function createGfx(canvas, { quality = 'auto', anyway = false } = {
     // the scene
     const scene = msaaOn ? T.ms : T.f; into(scene); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CW); drawCar({ uFlip: [0, 0, 0, 0], uEyeP: [0, 0, 0], uFlat: 0 }); gl.disable(gl.CULL_FACE);
-    if (course) { const lamps = car.lamps || {}, tail = lamps.rear || lamps.tail, tm = [(tail ? tail[0][0] : car.box[0][0]) - .5, 0, .35]; use(gl, P.road, { ...light, ...shadow, uKeyD: kd, uVP: cam.vp, uMirror: T.m, uFilm: WAVES[2].tex, uMir: [0, 0, 0, mirrored ? road.w : 0], uCarBox: [2.36, .98, 1.1, near ? 1 : 0], uCarInv: carI, uRes: [rw, rh], uPx: px, uTail: [...[0, 1, 2].map(i => cP[i] + cX[i] * tm[0] + cZ[i] * tm[2]), near ? .16 * L.lamp[0] : 0] });
+    if (park) { if (parkS && parkS.look !== lookName) { parkS.free(); parkS = null; } if (!parkS) { parkS = parkShadow(sa, sb, kd); into(scene); gl.enable(gl.DEPTH_TEST); } const w = car.hubs.map(h => h.map(Math.abs)), b = car.box, u = { ...light, ...shadow, ...course.u, uKeyD: kd, uKeyC: kc, uVP: cam.vp, uFilm: WAVES[2].tex, uFoamC: L.foam, uPool: pool ? pool.tex : rnd, uPoolP: pool ? [pool.at[0], pool.at[1], pool.half, 1] : [0, 0, 1, 0], uCarBox: [(b[1][0] - b[0][0]) / 2, (b[1][1] - b[0][1]) / 2, tall > 2.2 ? 1 : 0, near ? 1 : 0], uCarWh: [w[0][0], w[0][1], tall > 2.2 ? .5 : .26, tall > 2.2 ? .42 : .19], uCarInv: carI, uPx: px, uShadowS: parkS.t, uShS: parkS.u, uTail: [...[0, 1, 2].map(i => cP[i] + cX[i] * (b[0][0] - .5) + cZ[i] * (tall > 2.2 ? car.lamps.rear[0][2] : .35)), near ? .09 * L.lamp[0] : 0] };
+      if (things) { use(gl, P.thing, { ...light, ...shadow, uKeyD: kd, uKeyC: kc, uVP: cam.vp, uPx: px }); things.each(u => set(gl, P.thing, u)); }
+      use(gl, P.park, u); gl.bindVertexArray(cm.vao); for (const p of course.pieces) { const m = sub(p.mid, E); if (dot(m, cam.F) < -p.rad) continue; gl.drawElements(gl.TRIANGLES, p.count, gl.UNSIGNED_INT, p.first * 4); }
+    } else if (course) { const lamps = car.lamps || {}, tail = lamps.rear || lamps.tail, tm = [(tail ? tail[0][0] : car.box[0][0]) - .5, 0, .35]; use(gl, P.road, { ...light, ...shadow, uKeyD: kd, uVP: cam.vp, uMirror: T.m, uFilm: WAVES[2].tex, uMir: [0, 0, 0, mirrored ? road.w : 0], uCarBox: [2.36, .98, 1.1, near ? 1 : 0], uCarInv: carI, uRes: [rw, rh], uPx: px, uTail: [...[0, 1, 2].map(i => cP[i] + cX[i] * tm[0] + cZ[i] * tm[2]), near ? .16 * L.lamp[0] : 0] });
       gl.bindVertexArray(cm.vao); let was = ''; for (const p of course.pieces) { const m = sub(p.mid, E); if (dot(m, cam.F) < -p.rad) continue; if (p.look !== was) set(gl, P.road, stuff(was = p.look).u); gl.drawElements(gl.TRIANGLES, p.count, gl.UNSIGNED_INT, p.first * 4); } }
     const sp = new Float32Array(16); (own ? f.water || [] : []).slice(0, 4).forEach((w, i) => sp.set([w.at[0], w.at[1], w.age, Math.max(.05, w.force || 1)], i * 4)); const tg = course && course.target;
-    gl.depthMask(false); const back = { ...light, uRay: cam.ray, uPx: px, uW0: WAVES[0].tex, uW1: WAVES[1].tex, uW2: WAVES[2].tex, uSeaP: [f.t, 1, 1, L.skirt], uSplash: sp, uPool: pool ? pool.tex : rnd, uPoolP: pool ? [pool.at[0], pool.at[1], pool.half, 1] : [0, 0, 1, 0], uFoamC: L.foam, uKeyT: L.keyC, uTarget: tg ? [tg[0], tg[1], 0, tg[2]] : [0, 0, 0, 0], uDisc: L.disc, uDiscC: L.discC, uHalo: L.halo, uStars: L.stars, uSunTrue: sky.sunDir() }; use(gl, P.sea, back); tri(); use(gl, P.sky, back); tri(); gl.depthMask(true); gl.disable(gl.DEPTH_TEST);
+    gl.depthMask(false); const back = { ...light, uRay: cam.ray, uPx: px, uW0: WAVES[0].tex, uW1: WAVES[1].tex, uW2: WAVES[2].tex, uSeaP: [f.t, 1, 1, L.skirt], uSplash: sp, uPool: pool ? pool.tex : rnd, uPoolP: pool ? [pool.at[0], pool.at[1], pool.half, 1] : [0, 0, 1, 0], uFoamC: L.foam, uKeyT: L.keyC, uTarget: tg ? [tg[0], tg[1], 0, tg[2]] : [0, 0, 0, 0], uDisc: L.disc, uDiscC: L.discC, uHalo: L.halo, uStars: L.stars, uSunTrue: round(sky.sunDir()) }; use(gl, P.sea, back); tri(); use(gl, P.sky, back); tri(); gl.depthMask(true); gl.disable(gl.DEPTH_TEST);
     if (msaaOn) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.ms.fb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, T.f.fb); gl.blitFramebuffer(0, 0, rw, rh, 0, 0, rw, rh, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]); }
 
     // the clouds beside the way, in half size, laid over the picture
@@ -226,7 +257,7 @@ export async function createGfx(canvas, { quality = 'auto', anyway = false } = {
         into(T.fc); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); use(gl, P.lay, { uT: T.a, uPxl: [1 / T.a.w, 1 / T.a.h] }); tri(); gl.disable(gl.BLEND); } }
 
     // water and air
-    if (layers.length) { api.back = back; api.depth = T.z; api.color = T.c; api.target = T.fc; api.w = rw; api.h = rh; for (const l of layers) if (l.draw) { into(T.fc); l.draw(api); } gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.SCISSOR_TEST); gl.depthMask(true); }
+    if (layers.length) { const hit = layers.map(l => l.where && l.where()).find(Boolean) || f.water && f.water[0] && f.water[0].at; if (hit) inPool = !!course.park && poolD(hit[0], hit[1]) < 4; api.back = inPool && course.park ? { ...back, uSeaP: [f.t, .05, 1, 0], uSeaB: [.020, .082, .088] } : back; api.depth = T.z; api.color = T.c; api.target = T.fc; api.w = rw; api.h = rh; for (const l of layers) if (l.draw) { into(T.fc); l.draw(api); } gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.SCISSOR_TEST); gl.depthMask(true); }
     if (wetReady) air(f, cam, E, light, carI, px, dry);
 
     // glow and how bright the picture is
@@ -239,20 +270,22 @@ export async function createGfx(canvas, { quality = 'auto', anyway = false } = {
     if (!cut) { const o = sub(E, prev.at), mv = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...o, 1]; p0 = mul(prev.vp, mv); p1 = mul(prev.vp, mul(prev.car, carI)); }
     if (shotSize) into(paper.f); else into(null, cw, ch); const blur = !cut && s0(S).blur ? Math.min(1.4, .5 / 60 / Math.max(dt, 1 / 240)) : 0, gl0 = L.lens, levels = T.g.length;
     use(gl, P.lens, { uUp: shotSize ? -1 : 1, uT: T.c, uB: T.g[1].t, uX: e1.t, uDepth: T.z, uP0: p0, uP1: p1, uRay: cam.ray, uM: [blur, .035, cw / ch, blur ? s0(S).blur : (rw < cw ? -1 : 0)], uL: [gl0[0] / levels * 2.2, gl0[1], gl0[2], gl0[3]], uZ: [cam.B, cam.A], uSrc: [rw, rh], uEyeZ: E[2], uSeed: count % 64, uFx: msaaOn ? 0 : 1 }); tri();
+    if (!shotSize) { const r = gauge.step(dt, f.nitro); if (r.alpha > 0 && P.gauge) { const u = Math.min(ch, cw * .75) / 1080, k = 40 * u + 2; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cw, ch); gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.floor(cw / 2 - k), Math.floor(ch / 2 - k), Math.ceil(2 * k), Math.ceil(2 * k)); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); use(gl, P.gauge, { uM: [cw / 2, ch / 2, u], uL: [r.level, r.alpha] }); tri(); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); } }      // the ring of the nitrous: only in the window, never in a clip; nothing to tell = nothing drawn
     prev = { at: E, vp: cam.vp, car: carM }; measureEnd(); waterCare();
   }
   const s0 = s => (shotSize ? STEPS[Math.max(step, 3)] : s);
 
   function air(f, cam, E, light, carI, px, dryNow) {
-    const h = f.hist; for (let i = 0; i < HIST; i++) { const o = i * 12; hbuf[o] = h[o] - E[0]; hbuf[o + 1] = h[o + 1] - E[1]; hbuf[o + 2] = h[o + 2] - E[2]; for (let k = 3; k < 12; k++) hbuf[o + k] = h[o + k]; }
+    const h = f.hist, gas = f.nitro && f.nitro.hist; for (let i = 0; i < HIST; i++) { const o = i * 12; hbuf[o] = h[o] - E[0]; hbuf[o + 1] = h[o + 1] - E[1]; hbuf[o + 2] = h[o + 2] - E[2]; for (let k = 3; k < 12; k++) hbuf[o + k] = h[o + k]; if (gas) hbuf[o + 11] += 4 * Math.round(8 * Math.min(1, gas[i])); }
     gl.bindTexture(gl.TEXTURE_2D, histTex.tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 3, HIST, gl.RGBA, gl.FLOAT, hbuf);
     into(T.fc); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.bindVertexArray(vao);
     const u = { ...light, uVP: cam.vp, uCamR: [...cam.R, 0], uCamU: [...cam.U, 0], uScr: [rw / rh, px], uDepth: T.z, uZ: [cam.B, cam.A], uRes: [rw, rh], uHist: histTex, uCarInv: carI, uDT: 1 / 120, uT: f.t }, k = s0(S).parts;
     const drops = (n, o) => {  use(gl, P.water, { ...u, ...o }); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.round(n * k)); };
-    if (!layers.some(l => l.splash)) for (const w of (f.water || []).slice(0, 3)) if (w.age < 8) drops(5200, { uAt: [w.at[0] - E[0], w.at[1] - E[1], w.at[2] - E[2], w.age], uVel: [...(w.vel || [0, 0, 0]), Math.min(1.6, Math.max(.1, w.force || 1))], uK: [0, 5200, 1, 1] });
+    if (!layers.some(l => l.splash)) for (const w of (f.water || []).slice(0, 3)) if (w.age < 8) { const hard = Math.min(1, (Math.hypot(...(w.vel || [0, 0, -60])) / 50) ** 2); drops(Math.round(5200 * Math.max(.3, Math.sqrt(hard))), { uAt: [w.at[0] - E[0], w.at[1] - E[1], w.at[2] - E[2], w.age], uVel: [...(w.vel || [0, 0, 0]), Math.min(1.6, Math.max(.1, w.force || 1)) * Math.max(.12, hard)], uK: [0, 5200, 1, 1] }); }
     const wet = dryNow ? .45 : 1; for (const t of (f.touches || []).slice(0, 8)) if (t.age < .8 && t.force > .04) { const v = [h[7], h[8], h[9]]; drops(140, { uAt: [t.at[0] - E[0], t.at[1] - E[1], t.at[2] - E[2], t.age], uVel: [...v, Math.min(1.3, .35 + t.force)], uK: [1, 140, 1, wet] }); }
     if (f.speed > 6 && car) drops(1100, { uAt: [0, 0, 0, 0], uVel: [h[7], h[8], h[9], 1], uK: [2, 1100, 1, wet * (dryNow ? .25 : 1)], uHub: car.hubs.flat() });
     if (f.speed > 14) { const b = car.box, n = Math.round(720 * Math.max(.4, k)); use(gl, P.water, { ...u, uAt: [0, 0, 0, 0], uVel: [h[7], h[8], h[9], 1], uK: [3, n, 1, 720 / n], uHub: [b[0][0] + .1, b[1][1] * .8, .8, 0, 0, 0, 0, 0, 0, 0, 0, 0] }); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
+    if (gas && gas.some(v => v > 0)) { const b = car.jets || car.meta.jets || [car.hubs[1][0] - car.radius[0] * 1.25, car.box[1][1] * .97, car.hubs[1][2] * 1.75], n = Math.round(420 * Math.max(.4, k)), big = car.box[1][2] > 2.2 ? 1.5 : 1; use(gl, P.water, { ...u, uAt: [0, 0, 0, 0], uVel: [h[7], h[8], h[9], 1], uK: [4, n, big, 420 / n], uHub: [...b, 0, 0, 0, 0, 0, 0, 0, 0, 0] }); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
     gl.disable(gl.BLEND);
   }
   return g;

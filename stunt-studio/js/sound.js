@@ -1,5 +1,5 @@
 // Stunt Studio, made by Stockout Studio
-// sound.js: everything one hears is calculated here (engine, wind, tyres, touch-down, plunge); only the song is a file.
+// sound.js: everything one hears is calculated here (engine, wind, tyres, touch-down, metal, bricks, pins, nitrous, plunge); only the song is a file.
 // The same code plays live and, faster than life, into the saved clip (OfflineAudioContext): everything takes its time as an argument.
 
 const RATE = 44100;
@@ -68,6 +68,8 @@ export const SONGS = [
 
 // Gears only for the ear: the speed (m/s) at which each one is at its end.
 const GEARS = [21, 34, 49, 66, 86, 110, 150];
+// How a struck body plate rings for a moment: pitch, share.
+const PLATES = [[318, .20], [544, .16], [871, .12], [1460, .08]];
 
 // ---------------------------------------------------------------- one instrument in one context
 export function createSound(ctx, dest, tune = null) { // tune = one of SONGS with its buffer
@@ -95,8 +97,10 @@ export function createSound(ctx, dest, tune = null) { // tune = one of SONGS wit
   loop(bMid, filt('bandpass', 330, .8, tRoll), 2.2); loop(bHigh, filt('bandpass', 4200, .5, tWet), 1.7);
   const cry1 = filt('bandpass', 930, 14, tCry), cry2 = filt('bandpass', 1240, 18, tCry); loop(bHigh, cry1, .9); loop(bHigh, cry2, 2.1);
   loop(bLow, filt('lowpass', 420, .3, air), 3.3);
+  // nitrous: cold gas that rushes out of the bottle, and the push under it; both follow the valve
+  const nHiss = gain(0, world), nPush = gain(0, world); loop(bHigh, filt('bandpass', 3400, .7, nHiss), .2); loop(bMid, filt('lowpass', 620, .8, nPush), 1.4);
 
-  let gear = 0, rpm = 1100, shift = 0, wasGear = 0, gasNow = 0, wetFor = 0, airFor = 0, quiet = false, level = 1;
+  let gear = 0, rpm = 1100, shift = 0, wasGear = 0, gasNow = 0, wetFor = 0, airFor = 0, quiet = false, level = 1, deep = 1, flows = false;
   const set = (p, v, t, tau) => p.setTargetAtTime(v, t, tau);
 
   // ---- the song follows the drive: it waits quietly, swells so that the drop falls exactly on the edge, and holds its breath on one beat if the driver does
@@ -126,7 +130,7 @@ export function createSound(ctx, dest, tune = null) { // tune = one of SONGS wit
     if (on > .2) {
       while (gear < GEARS.length - 1 && v > GEARS[gear] * .97) gear++;
       while (gear > 0 && v < GEARS[gear - 1] * .74) gear--;
-      if (gear > wasGear) { shift = .085; A.hit('shift', .4 + .6 * gasNow, t); }
+      if (gear > wasGear && !st.back) { shift = .085; A.hit('shift', .4 + .6 * gasNow, t); }
       wasGear = gear;
     }
     shift = Math.max(0, shift - dt);
@@ -138,7 +142,7 @@ export function createSound(ctx, dest, tune = null) { // tune = one of SONGS wit
     const x = clamp(Math.log(rpm / RPM[0]) / Math.log(RPM[4] / RPM[0]) * 4, 0, 4);
     for (let i = 0; i < 5; i++) {
       const e = eng[i], xi = Math.log(RPM[i] / RPM[0]) / Math.log(RPM[4] / RPM[0]) * 4, lo = i ? Math.log(RPM[i - 1] / RPM[0]) / Math.log(RPM[4] / RPM[0]) * 4 : -9, hi = i < 4 ? Math.log(RPM[i + 1] / RPM[0]) / Math.log(RPM[4] / RPM[0]) * 4 : 99;
-      const w = x < xi ? clamp((x - lo) / (xi - lo), 0, 1) : clamp((hi - x) / (hi - xi), 0, 1), g = Math.sin(w * 1.5708), rate = clamp(rpm / RPM[i], .3, 3.2);
+      const w = x < xi ? clamp((x - lo) / (xi - lo), 0, 1) : clamp((hi - x) / (hi - xi), 0, 1), g = Math.sin(w * 1.5708), rate = clamp(rpm * deep / RPM[i], .3, 3.2);
       set(e.a.gain, g * (.12 + .88 * gasNow) * limit * (shift ? .35 : 1), t, .018); set(e.b.gain, g * (1 - gasNow) * .55, t, .03);
       set(e.sa.playbackRate, rate, t, .02); set(e.sb.playbackRate, rate, t, .02);
     }
@@ -151,6 +155,7 @@ export function createSound(ctx, dest, tune = null) { // tune = one of SONGS wit
     set(wHigh.gain, st.wet ? 0 : clamp(.07 * Math.pow(fast, 2.6), 0, .16), t, .08);
     set(tRoll.gain, st.wet ? 0 : on * clamp(.26 * Math.pow(fast, .7), 0, .34), t, .02); set(tWet.gain, st.wet ? 0 : on * clamp(.09 * fast, 0, .12), t, .025);
     set(tCry.gain, st.wet ? 0 : on * ramp(.18, .8, st.slip) * .5 * ramp(3, 20, v), t, .04); set(cry1.frequency, 860 + 200 * st.slip, t, .05);
+    const open = st.back || st.wet ? 0 : st.open || 0; set(nHiss.gain, .26 * open, t, .03); set(nPush.gain, .5 * open, t, .05); if (open > .1 && !flows) A.hit('open', 1, t); flows = open > .1;
     // the breath before the water, and the world from below
     wetFor = st.wet ? wetFor + dt : 0;
     const hush = !st.wet && st.toWater != null && st.toWater < .42;
@@ -172,15 +177,23 @@ export function createSound(ctx, dest, tune = null) { // tune = one of SONGS wit
       burst(t + .004, 'bandpass', 2100, 900, 2.5, .07 + .12 * k, .3 * k, world); if (k > .35) burst(t + .035, 'bandpass', 520, 300, 3, .12, .55 * k, world, bMid);
       return;
     }
-    if (what === 'water') { // the slap, the weight, the hole that closes, bubbles, and the water that comes down again
-      burst(t, 'highpass', 900, 300, .5, .09, 1.0, sea); burst(t, 'lowpass', 6500, 240, .5, 1.5, 1.5, sea, bMid); tone(t, 74, 24, 1.3, 1.25, sea); tone(t + .21, 52, 27, .9, .8, sea);
-      burst(t + .16, 'lowpass', 500, 120, .7, 1.6, 1.3, sea, bLow, .12);
-      for (let i = 0; i < 46; i++) { const a = t + .3 + Math.pow(Math.random(), 1.5) * 2.6, f = 170 + Math.random() * 620; tone(a, f, f * (1.35 + Math.random() * .5), .05 + Math.random() * .08, .05 + .07 * Math.random(), sea); }
-      burst(t + .55, 'highpass', 1500, 2600, .4, 3.4, .34, sea, bHigh, .7); burst(t + 1.0, 'bandpass', 900, 500, .6, 3.2, .4, sea, bMid, .8);
+    if (what === 'open') { burst(t, 'highpass', 5200, 2600, .6, .16, .42, world); tone(t, 150, 60, .12, .3, world); return; } // the valve
+    if (what === 'hit' || what === 'car') { // sheet metal: the blow, the crunch, plates that ring for a moment
+      if (k < .03) return; const q = what === 'car' ? 1.18 : 1; tone(t, 118, 42, .13 + .14 * k, .85 * k, world); burst(t, 'bandpass', 1500 * q, 380, .8, .1 + .24 * k, 1.15 * k, world, bMid); burst(t + .006, 'highpass', 2600, 1600, .6, .05 + .1 * k, .3 * k, world);
+      for (const [f, a] of PLATES) { const p = f * q * (.92 + .16 * Math.random()); tone(t + .018 * Math.random(), p, p * .95, .06 + .2 * k * Math.random(), a * k, world, 'triangle'); } return;
+    }
+    if (what === 'brick') { burst(t, 'bandpass', 800 + 1000 * Math.random(), 480, 2.2, .04 + .06 * k, .55 * Math.sqrt(k), world, bMid); tone(t, 200 + 110 * Math.random(), 115, .05, .22 * k, world); return; }
+    if (what === 'pin') { const f = 780 + 280 * Math.random(); tone(t, f, f * .96, .11, .42 * Math.sqrt(k), world); tone(t, f * 2.7, f * 2.6, .05, .16 * Math.sqrt(k), world); burst(t, 'highpass', 2400, 1700, .7, .03, .3 * k, world); return; }
+    if (what === 'water') { const d = .4 + .6 * k; // the slap, the weight, the hole that closes, bubbles, and the water that comes down again; a pool makes less of it than the sea
+      burst(t, 'highpass', 900, 300, .5, .09, k, sea); burst(t, 'lowpass', 6500, 240, .5, 1.5 * d, 1.5 * k, sea, bMid); tone(t, 74, 24, 1.3 * d, 1.25 * k, sea); tone(t + .21, 52, 27, .9 * d, .8 * k, sea);
+      burst(t + .16, 'lowpass', 500, 120, .7, 1.6 * d, 1.3 * k, sea, bLow, .12);
+      for (let i = 0; i < 46 * k; i++) { const a = t + .3 + Math.pow(Math.random(), 1.5) * 2.6 * d, f = 170 + Math.random() * 620; tone(a, f, f * (1.35 + Math.random() * .5), .05 + Math.random() * .08, .05 + .07 * Math.random(), sea); }
+      burst(t + .55 * d, 'highpass', 1500, 2600, .4, 3.4 * d, .34 * k, sea, bHigh, .7 * d); burst(t + d, 'bandpass', 900, 500, .6, 3.2 * d, .4 * k, sea, bMid, .8 * d);
     }
   };
   A.song = (b) => { tune = b; };
-  A.again = (t) => { gear = wasGear = 0; rpm = 1100; wetFor = airFor = 0; if (song) { song.g.gain.cancelScheduledValues(t); song.g.gain.setValueAtTime(1, t); song.g.gain.linearRampToValueAtTime(0, t + .09); song.s.stop(t + .12); song = null; } songState = 'off'; };
+  A.big = (yes) => { deep = yes ? .6 : 1; }; // a monster truck's engine turns more slowly
+  A.again = (t, on = false) => { gear = wasGear = 0; rpm = 1100; wetFor = airFor = 0; if (on) return; /* the song goes on: the park */ if (song) { song.g.gain.cancelScheduledValues(t); song.g.gain.setValueAtTime(1, t); song.g.gain.linearRampToValueAtTime(0, t + .09); song.s.stop(t + .12); song = null; } songState = 'off'; };
   A.quiet = (q, t) => { quiet = q; set(master.gain, quiet ? 0 : level, t, .04); };
   A.start = (t, fade = .25) => { master.gain.setValueAtTime(0, t); if (!quiet) master.gain.linearRampToValueAtTime(level, t + fade); };
   A.solo = (what) => { if (what !== 'world') world.disconnect(); if (what !== 'sea') sea.disconnect(); if (what !== 'song') songTone.disconnect(); }; // for our own measuring

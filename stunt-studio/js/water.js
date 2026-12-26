@@ -157,6 +157,7 @@ export function createWater(gl, { quality = 3, sea = 0 } = {}) {
   // Time is the record's own (f.water[0].age), which runs slower than the pictures while the game shows the hit in slow motion.
   const row = new Float32Array(7), hv = [0, 0, 0], pace = { t: 0, ms: 16, n: 0 }; let seen = null, clock = 0, dive = null, own = 0, hist = row;      // own: 0 not known yet, 1 the game's car, 2 the water's own
   function follow(f, shot = false) {
+    if (f.back) { if (W.on) stop(); return false; } // time runs backwards: water that has been thrown up cannot be counted back, the sea lies still again
     const h = hist = f.hist, e = f.water && f.water[0], vz = h[9], z = h[2] - sea; let dt = Math.min(f.dt, .1); clock += dt; if (clock < 0) clock = 0;
     if (warm === 1) { if (portion < 3 && !e) { begin(); if (portion === 1) tick(); else waves(TICK); end(); portion++; W.fresh = -9; return false; } warm = 2; stop(); } const same = e && seen && Math.hypot(e.at[0] - seen.at[0], e.at[1] - seen.at[1]) < 30 && (seen.age == null ? clock - seen.t < .5 : e.age > seen.age - .02);
     if (same) { if (seen.age != null) dt = Math.max(0, Math.min(.1, e.age - seen.age)); seen.age = e.age; }
@@ -232,7 +233,7 @@ export function createWater(gl, { quality = 3, sea = 0 } = {}) {
     let pe = 0; for (let i = 0; i < NL; i++) if (a[i * 4 + 3] > 0 && a[i * 4 + 2] > 0) pe += a[i * 4 + 3] * a[i * 4 + 2] * c3 * .00981; for (let i = 0; i < TW * TW; i++) { const z = Math.min(0, t[i * 4]); pe += z * z / 2 * .00981 * 4 * W.b.half[0] * W.b.half[1] / TW / TW; }
     return { over, foam: [+ff.toFixed(2), +fm.toFixed(2), Math.round(fa)], t: +W.age.toFixed(3), PE: +pe.toFixed(2), alive, bad, vol: +(vol * c3).toFixed(1), air: +(air * c3).toFixed(1), crown: +height(zs, .25).toFixed(1), top: +(zs.length ? zs[0][0] : 0).toFixed(1), mid: +height(zi, .1).toFixed(1), cavity: +deep.toFixed(1), rise: +hi.toFixed(1), fast: +fast.toFixed(0), MJ: +(E * c3 / 1000).toFixed(2), waves: [+wl.toFixed(2), +wh.toFixed(2), +(ws / NW / NW).toFixed(4)], car: car.there ? car.b.p.map((x) => +x.toFixed(1)) : null };
   }
-  const layer = { splash: true, before(api) { follow(api.f, api.shot); }, draw };
+  const layer = { splash: true, before(api) { follow(api.f, api.shot); }, draw, where: () => seen && seen.at };      // where: the place of the hit, known some hundredths of a second before it
   /** how evenly the cells are filled well below the surface (tests) */
   function fill() { const b = W.b, a = new Float32Array(AW * AH * 4); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, nf.fb); gl.readBuffer(gl.COLOR_ATTACHMENT0); gl.readPixels(0, 0, AW, AH, gl.RGBA, gl.FLOAT, a); const r = [0, 0, 0, 0, 0], h = [0, 0, 0, 0, 0, 0, 0, 0], d = [0, 0]; const at = (i, j, k) => ((j + b.n[1] * Math.floor(k / b.row)) * AW + i + b.n[0] * (k % b.row)) * 4;
     for (let k = 2; k < Math.round((-b.lo[2] - 2) / S.h); k++) for (let j = 2; j < b.n[1] - 2; j++) for (let i = 2; i < b.n[0] - 2; i++) { const o = at(i, j, k), w = a[o + 3]; r[0]++; r[1] += w; r[2] += w * w; r[3] = Math.max(r[3], w); h[Math.min(7, Math.floor(w * 4))]++; const q = a[at(i + 1, j, k)] - a[o] + a[at(i, j + 1, k) + 1] - a[o + 1] + a[at(i, j, k + 1) + 2] - a[o + 2]; d[0] += q; d[1] += Math.abs(q); } const m = r[1] / r[0]; return { mean: +m.toFixed(3), spread: +Math.sqrt(r[2] / r[0] - m * m).toFixed(3), most: +r[3].toFixed(2), share: h.map((x) => +(x / r[0]).toFixed(3)), div: d.map((x) => +(x / r[0]).toFixed(4)) }; }
@@ -252,12 +253,12 @@ export function createWater(gl, { quality = 3, sea = 0 } = {}) {
 export function addWater(g, o = {}) { const w = createWater(g.gl, { quality: g.stats().step, ...o }); if (w) g.add(w.layer); return w; }
 
 /** the eye stays above the water: a camera low over the sea rides over the swell like an eye in a boat (up to 7 m high, one time in a hundred more than 4). c = {at, ...}, waves = gfx's own fields {L, list}, t = f.t.
- *  The sea mixes two turned copies of every field, so the higher one of the two is what can stand there at most; the crown's own rings are in the .9 m */
-export function above(c, waves, t, sea = 0) {
+ *  The sea mixes two turned copies of every field, so the higher one of the two is what can stand there at most; the crown's own rings are in the .9 m. much: how much of the swell reaches this place (0: a pool) */
+export function above(c, waves, t, sea = 0, much = 1) {
   const [x, y, z] = c.at; if (z - sea > 12) return c; const soft = (a, b, k) => (a + b + Math.sqrt((a - b) * (a - b) + k)) / 2;
   const h = (w, X, Y, cs, sn) => { const u = (X * cs + Y * sn) / w.L * 6.283185, v = (Y * cs - X * sn) / w.L * 6.283185; let r = 0; for (const a of w.list) r += a[2] * Math.sin(a[0] * u + a[1] * v + a[3] - a[4] * t); return r * w.L / 6.283185; };
   const top = soft(h(waves[0], x, y, 1, 0), h(waves[0], x * .83 + 311, y * .83 + 311, .9455, .3256), .05) + soft(h(waves[1], x * .71 + 57, y * .71 + 57, .8, .6), h(waves[1], x, y, .978, -.208), .05);
-  return { ...c, at: [x, y, soft(z, sea + top + .9, .2)] };
+  return { ...c, at: [x, y, soft(z, sea + (much < 1 ? top * much + .2 * (1 - much) : top) + .9, .2)] };
 }
 
 /** what happens to the car itself: braked by the water it throws aside, ten metres down, there it hangs for a moment, then its own air brings it up and it floats. The numbers are

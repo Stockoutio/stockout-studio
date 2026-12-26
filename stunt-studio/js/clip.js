@@ -1,5 +1,5 @@
 // Stunt Studio, made by Stockout Studio
-// clip.js: "save my fall". The recorded drive is drawn again, upright, picture by picture, and its sound is calculated again.
+// clip.js: "save this as a clip": a try from the edge to the end, or the last fifteen seconds. The recorded drive is drawn again, upright, picture by picture, and its sound is calculated again.
 // Where the browser can code pictures itself (WebCodecs) every picture gets its exact time, however fast or slow the machine is;
 // elsewhere the canvas is filmed while it plays (MediaRecorder). Nothing leaves the device.
 import { emptyFrame, TICKS } from './drive.js';
@@ -19,9 +19,13 @@ export function span(d) {
   const lip = edgeOf(d); let a = Math.max(0, lip - (lip > d.lip && d.lip >= 0 ? 1.75 : 2.6) * TICKS); const b = Math.min(d.n - 1, lastOf(d));
   if (b - a > 34 * TICKS) a = b - 34 * TICKS; return [a, b];
 }
-export async function clipSound(d, a, b, info, song, rate = 48000, solo = null) {
+/** the last seconds of a drive that has no end; the song's drop falls on the first jump in it, else on the first blow, else on the beginning */
+export function lastSeconds(d, secs = 15) {
+  const b = d.n - 1, a = Math.max(0, b - secs * TICKS), from = a + 1.4 * TICKS, jump = d.lips.find((t) => t >= from), blow = d.noises.find((e) => e.t >= from && e.force > .5); return { from: a, to: b, drop: jump !== undefined ? jump : blow ? blow.t : a };
+}
+export async function clipSound(d, a, b, info, song, rate = 48000, solo = null, { drop = null, big = false } = {}) {
   let secs = 0; for (let x = a; x < b; x = d.go(x, 1 / 240)) secs += 1 / 240;
-  const off = new OfflineAudioContext(2, Math.ceil(secs * rate), rate), s = createSound(off, off.destination, song), e = {}, dt = 1 / 60, lip = d.lip >= 0 ? edgeOf(d) : -1; let ev = d.events.filter((x) => x.t >= a);
+  const off = new OfflineAudioContext(2, Math.ceil(secs * rate), rate), s = createSound(off, off.destination, song), e = {}, dt = 1 / 60, lip = drop !== null ? drop : d.lip >= 0 ? edgeOf(d) : -1; let ev = [...d.events, ...d.noises].filter((x) => x.t >= a).sort((x, y) => x.t - y.t); s.big(big);
   if (solo) s.solo(solo); s.start(0, .12);
   for (let t = 0, x = a; t < secs; t += dt) { const y = d.go(x, dt); s.update(d.ear(x, info, e, lip), t, dt); while (ev.length && ev[0].t <= y) { const h = ev.shift(); s.hit(h.type, h.type === 'water' ? 1 : h.force, t + dt * Math.max(0, (h.t - x) / (y - x))); } x = y; }
   const out = await off.startRendering();
@@ -34,14 +38,15 @@ function nameMark(k) {
   const c = document.createElement('canvas'), u = 300 * k / 1492.26; c.width = Math.ceil(345 * k); c.height = Math.ceil(66 * k); const p = c.getContext('2d'); p.globalAlpha = .88; p.shadowColor = 'rgba(5,5,14,.55)'; p.shadowBlur = 10 * k; p.fillStyle = '#f2ece2';
   p.translate(20 * k, 18 * k); p.scale(u, u); p.transform(1, 0, -.21256, 1, 31.26, 25); for (const d of document.querySelectorAll('#name path')) p.fill(new Path2D(d.getAttribute('d')), 'evenodd'); return { c, k };
 }
-export async function makeClip({ g, drive, info, song, signal, onPart = () => {} }) {
-  const [a, b] = span(drive), when = [], f = emptyFrame(); for (let x = a; x < b; x = drive.go(x, 1 / FPS)) when.push(x);
+// scene(x, f): what stood about and how the car was dented at that moment; part: { from, to, drop } instead of the whole try
+export async function makeClip({ g, drive, info, song, signal, onPart = () => {}, scene = () => {}, part = null, big = false }) {
+  const [a, b] = part ? [part.from, part.to] : span(drive), when = [], f = emptyFrame(); for (let x = a; x < b; x = drive.go(x, 1 / FPS)) when.push(x);
   const frames = when.length;
   let w = 1080, h = 1920;
   const paper = document.createElement('canvas'), pen = paper.getContext('2d', { alpha: false });
   let mark = null;
   const paint = (i) => {
-    const x = when[Math.min(i, frames - 1)], k = w / 1080, c = g.shot(w, h, drive.frame(x, w / h, (x - a) / TICKS, i ? (x - when[Math.min(i, frames - 1) - 1]) / TICKS : 0, f)); pen.drawImage(c, 0, 0, w, h);
+    const x = when[Math.min(i, frames - 1)], k = w / 1080; scene(x, f); const c = g.shot(w, h, drive.frame(x, w / h, (x - a) / TICKS, i ? (x - when[Math.min(i, frames - 1) - 1]) / TICKS : 0, f)); pen.drawImage(c, 0, 0, w, h);
     if (!mark || mark.k !== k) mark = nameMark(k); pen.drawImage(mark.c, 40 * k, 190 * k); // the game's name, small, where no app lays its buttons
   };
   const shape = (x, y) => { w = paper.width = x; h = paper.height = y; };
@@ -49,7 +54,7 @@ export async function makeClip({ g, drive, info, song, signal, onPart = () => {}
   shape(1080, 1920); paint(0); pen.getImageData(0, 0, 1, 1); const t0 = performance.now(); for (let i = 1; i < 4; i++) { paint(i); pen.getImageData(0, 0, 1, 1); } const each = (performance.now() - t0) / 3;
   const exact = typeof VideoEncoder !== 'undefined' && typeof AudioEncoder !== 'undefined';
   if (each > (exact ? 70 : 13)) { shape(720, 1280); g.shot(0, 0); }
-  const sound = await clipSound(drive, a, b, info, song); stopped(signal);
+  const sound = await clipSound(drive, a, b, info, song, 48000, null, { drop: part ? part.drop : null, big }); stopped(signal);
   if (exact) { const r = await coded({ paper, paint, frames, sound, signal, onPart, shape }); if (r) return r; }
   return filmed({ paper, paint, frames, sound, signal, onPart });
 }

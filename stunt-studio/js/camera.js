@@ -29,16 +29,19 @@ export const against = (v) => { const head = Math.atan2(v[1], v[0]); return Math
 const SWING = .56;         // in a somersault the eye goes this far round the car, away from the sun, and has the sun in the picture
 
 export function makeCamera() {
-  let a, F, U, D, H, L, look, side, dip, dipV, dive, V0, free, intro, swing, steep, head, low, lowLook, from, hit, down, line, aim;
+  let a, F, U, D, H, L, look, side, dip, dipV, dive, V0, free, intro, swing, steep, head, low, lowLook, from, hit, down, line, aim, near = 1, over = 0, nearH = 0, tip = 0;
   const Z = [0, 0, 1];
   return {
+    open: null, // a free place: core.ray. In the air the eye keeps the horizon in the picture instead of climbing into the empty sky with the car
+    big: 0, // a monster truck: the eye stands further back and higher
     wide: false, // a course that falls like a stair into the sea: the eye looks out over the sea, not along the road
-    reset(P, q, first) { a = [...P]; F = turn(q, [1, 0, 0]); U = turn(q, Z); D = 8; H = 2.3; L = 0; look = .07; side = 0; dip = dipV = 0; dive = 0; V0 = null; free = 0; swing = 0; steep = 0; head = Math.atan2(F[1], F[0]); low = lowLook = 0; down = false; line = 1; from = hit = null; intro = first ? 1 : 0; },
+    reset(P, q, first) { a = [...P]; F = turn(q, [1, 0, 0]); U = turn(q, Z); D = 8 + 5 * this.big; H = 2.3 + 2.1 * this.big; L = 0; look = .07; side = 0; dip = dipV = 0; dive = 0; V0 = null; free = 0; swing = 0; steep = 0; head = Math.atan2(F[1], F[0]); low = lowLook = 0; near = 1; over = nearH = tip = 0; down = false; line = 1; from = hit = null; intro = first ? 1 : 0; },
     kick(force) { dipV -= 2.6 * Math.min(1, force); },
     // P place, q attitude, V speed, on = wheels on the road (0..1), to = seconds to the water (or null), wet = seconds since the water (or null), beside = 0..1 how far the eye
     // swings to the side to show a somersault whole; dt = seconds of the watcher's clock (longer than a tick in slow motion)
     step(P, q, V, on, to, wet, beside, dt) {
       const v = Math.hypot(...V), k = (tau) => 1 - Math.exp(-dt / tau), nose = turn(q, [1, 0, 0]);
+      if (this.open && to != null && to < .5 && v > 1) { const t = this.open(P, [V[0] / v, V[1] / v, V[2] / v], v * to); if (t >= 0) to = null; } // the deck is in between: this is no dive into the water
       if (to != null && to < .5 && !V0 && V[2] < -18) { V0 = [...V]; dive = 0; }
       if (V0) { // the car drops away from the eye into the sea; the eye comes to rest above the splash ...
         dive += dt; const s = 1 - smooth(0, .6, dive);
@@ -56,8 +59,10 @@ export function makeCamera() {
         }
       } else {
         a = [a[0] + V[0] * dt, a[1] + V[1] * dt, a[2] + V[2] * dt]; a = mix(a, P, k(.1));
-        const dir = v > .5 ? unit(V) : nose, want = unit(mix(nose, dir, smooth(3, 15, v)));
-        F = unit(mix(F, want, k((on > .2 ? .2 : .3) + .7 * steep))); const flat = Math.hypot(F[0], F[1]); if (flat > .06) { let t = Math.atan2(F[1], F[0]) - head; t -= Math.round(t / 6.2832) * 6.2832; head += t * k(.5) * Math.min(1, flat * 3); }
+        const dir = v > .5 ? unit(V) : nose, back = this.open && on > .2 && dot(nose, dir) < -.2, want = unit(mix(nose, dir, back ? (v > 8 && dot(F, dir) > .2 ? 1 : 0) : smooth(3, 15, v))), up = this.open && on < .2 ? .24 - .3 * smooth(.3, .95, free) : 9;
+        if (want[2] > up) { const n = Math.hypot(want[0], want[1]), c = Math.sqrt(1 - up * up), w = smooth(.03, .25, n); let x = Math.cos(head) * (1 - w) + want[0] / (n || 1) * w, y = Math.sin(head) * (1 - w) + want[1] / (n || 1) * w; const l = Math.hypot(x, y) || 1; want[0] = x / l * c; want[1] = y / l * c; want[2] = up; }
+        let round = 0; if (this.open && dot(F, want) < -.1) { const Y = cross(U, F), g = dot(Y, want) < 0 ? -1 : 1; want[0] = Y[0] * g; want[1] = Y[1] * g; want[2] = Y[2] * g; round = .22; }
+        F = unit(mix(F, want, k(round + (on > .2 ? .2 : this.open ? .3 + .35 * smooth(.2, .9, F[2]) : .3) + .7 * steep))); const flat = Math.hypot(F[0], F[1]); if (flat > .06) { let t = Math.atan2(F[1], F[0]) - head; t -= Math.round(t / 6.2832) * 6.2832; head += t * k(.5) * Math.min(1, flat * 3); }
         // on a stair like a wall the horizon stays at the upper edge: that is how one feels how steep and how high it is
         if (this.wide) { if (!down && F[2] < -.5) down = true; if (down && F[2] > -.25) down = false; } else down = false;
         steep += ((down ? 1 : 0) - steep) * k(.5); line += (Math.asin(Math.min(1, Math.max(.6, -F[2]))) - line) * k(1.4);
@@ -67,12 +72,21 @@ export function makeCamera() {
       const ur = dot(U, F); U = unit([U[0] - F[0] * ur, U[1] - F[1] * ur, U[2] - F[2] * ur]);
       if (tl > .02) U = unit(mix(U, unit(T), k(.22) * Math.min(1, tl * 5)));
       const fast = smooth(6, 105, v); free += ((on < .2 ? 1 : 0) - free) * k(.6);
-      if (!from) { D += (7.2 + 2.6 * fast + 1.9 * free * (1 - steep) - D) * k(.45); H += (2.05 + 1.0 * fast + .5 * free * (1 - steep) - H) * k(.45); }
-      L += ((V0 ? .35 : fast) - L) * k(.5); look += (.085 + .05 * fast - look) * k(.5);
+      if (!from) { D += (7.2 + 5 * this.big + (this.open ? 2.6 * free : 0) + 2.6 * fast + 1.9 * free * (1 - steep) - D) * k(.45); H += (2.05 + 2.1 * this.big + 1.0 * fast + .5 * free * (1 - steep) - H) * k(.45); }
+      L += ((V0 ? .35 : fast) - L) * k(.5); look += (.085 + .05 * fast + (this.open ? .11 * free : 0) - look) * k(.5);
+      if (this.open) {
+        const h = this.big ? 1.8 : .7, M = [P[0] + carUp[0] * h, P[1] + carUp[1] * h, P[2] + carUp[2] * h], d = [0, 1, 2].map((i) => a[i] - F[i] * D + U[i] * H - M[i]), l = Math.hypot(...d), t = l > 1 && l < 40 ? this.open(M, [d[0] / l, d[1] / l, d[2] / l], l + .8) : -1, free = t >= 0 ? Math.max(.05, (t - .8) / l) : 1;
+        near += (free - near) * k(free < near ? .03 : .5); const least = this.big ? 7 : 4.5, way = near * l; over = near > .999 ? 0 : Math.sqrt(Math.max(0, least * least - way * way)); nearH = h * (1 - near); tip = over > 0 ? .75 * Math.atan2(over, Math.max(1, way)) : 0;
+      }
       dipV += (-dip * 420 - dipV * 26) * dt; dip += dipV * dt; if (intro > 0 && v > 5) intro = Math.max(0, intro - dt * .55);
       side = intro; swing += (beside - swing) * k(.22);
     },
-    write(r, o) { r.set(a, o); r.set(F, o + 3); r.set(U, o + 6); r[o + 9] = D; r[o + 10] = H; r[o + 11] = L; r[o + 12] = look; r[o + 13] = side; r[o + 14] = dip; r[o + 15] = swing; r[o + 16] = steep; r[o + 17] = head; r[o + 18] = low; r[o + 19] = lowLook; r[o + 20] = line; },
+    /** go on from a row of the record: time ran back to there */
+    read(r, o) {
+      a = [r[o], r[o + 1], r[o + 2]]; F = unit([r[o + 3], r[o + 4], r[o + 5]]); U = unit([r[o + 6], r[o + 7], r[o + 8]]); D = r[o + 9]; H = r[o + 10]; L = r[o + 11]; look = r[o + 12]; side = intro = r[o + 13]; dip = r[o + 14]; swing = r[o + 15]; steep = r[o + 16]; head = r[o + 17]; low = r[o + 18]; lowLook = r[o + 19]; line = r[o + 20];
+      dipV = dive = over = nearH = tip = 0; near = 1; V0 = from = hit = null; down = steep > .5;
+    },
+    write(r, o) { r.set(a, o); r.set(F, o + 3); r.set(U, o + 6); r[o + 9] = D * near; r[o + 10] = H * near + nearH + over; r[o + 11] = L; r[o + 12] = look + tip; r[o + 13] = side; r[o + 14] = dip; r[o + 15] = swing; r[o + 16] = steep; r[o + 17] = head; r[o + 18] = low; r[o + 19] = lowLook; r[o + 20] = line; },
   };
 }
 
