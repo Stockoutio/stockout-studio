@@ -1,13 +1,17 @@
-THE ADDRESSES OF THE WEBSITE. One line each, name = address. Change it, save it, done: every button on the home page and in the game follows by itself.
+THE ADDRESSES OF THE WEBSITE, AND TWO SWITCHES. One line each, name = address. Change it, save it, done: every button on the home page and in the game follows by itself.
 Empty behind the = sign means "not there yet".
 
 steam: the Steam page of Stunt Studio. While it is empty, Wishlist opens a short note that says so and offers to follow.
 itch: the itch.io page of Stunt Studio. While it is empty, there is no such link.
 from: the mark every link carries, so that Steam and itch.io can show where people came from.
 cursor_steam, cursor_itch: the studio's first game.
+films: loops (the posters move, as always) or stills (none of our films is loaded at all, only pictures: for days when a clip goes viral).
+game: empty (Play opens the game that lies on this site) or an address, for instance the one itch.io gives under "Embed game" (it begins with https://itch.io/embed-upload/): Play opens that one over the page instead.
 
 steam =
 itch =
+game =
+films = loops
 x = https://x.com/stockoutio
 youtube = https://www.youtube.com/@stockoutio
 tiktok = https://www.tiktok.com/@stockoutstudios

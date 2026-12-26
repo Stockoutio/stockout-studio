@@ -13,24 +13,35 @@ small { font-size: .74em; font-weight: 600; margin-left: .4em; }
 
 .wall { display: grid; grid-template-columns: repeat(12, 1fr); gap: var(--g); padding: var(--g); }
 .poster { position: relative; overflow: hidden; background: #1a1416; min-width: 0; }
-.film, .film > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .film video { opacity: 0; } .film video.on { opacity: 1; }
+.film, .film > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .film > * { object-position: var(--see, 50% 50%); } .film video { opacity: 0; } .film video.on { opacity: 1; }
 .f, .follow { container-type: size; }
 .t { position: absolute; left: 4%; right: 2%; bottom: 16px; font-size: 48px; } .t.top { top: 16px; bottom: auto; }
 @supports (width: 1cqw) { .f .t { font-size: min(calc(92cqw / var(--w)), calc(40cqh / var(--n))); } }
 .t h2 { font-size: 1em; } .t.shade::before { content: ""; position: absolute; z-index: -1; inset: -40cqh -20cqw -90px; background: linear-gradient(transparent, rgb(13 10 11 / .8) 70%); } .t { z-index: 0; } .t p { font: 400 .42em/1 var(--poster); margin-top: .3em; } .t .note { display: table; margin-top: 12px; padding: 6px 12px; background: var(--ink); color: var(--cream); font: 600 15px/1.2 Inter, system-ui, sans-serif; }
+
+/* the button to a clip on YouTube: at the foot of its poster; a title down there moves up for it */
+.watch { position: absolute; z-index: 1; left: 4%; bottom: 16px; min-height: 48px; padding: 0 .94em 0 .59em; display: inline-flex; align-items: center; gap: .35em; background: var(--cream); color: var(--ink); font-size: 17px; font-weight: 700; line-height: 1; text-decoration: none; white-space: nowrap; } .watch svg { width: 1.5em; fill: currentColor; }
+@supports (width: 1cqw) { .watch { font-size: clamp(12px, 7.6cqw, 17px); } } .clip .t:not(.top) { bottom: 80px; } .clip .t.shade::before { bottom: -160px; }
+/* a title at the top with a shade: only where the poster is wide and the title therefore lies on the middle of the picture (tablet, phone held sideways) */
+.t.top.shade::before { content: none; } @container (min-aspect-ratio: 3/4) { .t.top.shade::before { content: ""; inset: -20px -20cqw -70px; background: linear-gradient(rgb(13 10 11 / .74) 55%, transparent); } }
+.t.top.always::before { content: ""; inset: -20px -20cqw -70px; background: linear-gradient(rgb(13 10 11 / .55) 50%, transparent); }
+/* the giant toilet: its film ends on a dark blue sky, so a thin haze lies behind the dark title, from the top to just below it */
+#film-toilet .t::before { content: ""; position: absolute; z-index: -1; inset: -20px -9em auto; height: 4.6em; background: linear-gradient(rgb(225 240 250 / .3) 55%, transparent); }
+/* the small print of a poster with its title at the top stands at the poster's foot, so that nothing covers the car (a phone held sideways keeps it under the title) */
+@media (min-height: 501px), (max-width: 480px) { .t.foot { bottom: 16px; display: flex; flex-direction: column; align-items: flex-start; } .t.foot .note { margin-top: auto; } .clip .t.foot { bottom: 80px; } .t.foot.shade::before { bottom: 45cqh; } }
 
 .btn, .dock a, .playbar > * { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; white-space: nowrap; font-weight: 700; line-height: 1; }
 .btn { min-height: 58px; padding: 0 24px; font-size: 18px; background: var(--ink); color: var(--cream); transition: transform .15s; } .btn:active { transform: translateY(2px); } .btn.key { background: var(--key); color: var(--ink); }
 
 .star { grid-area: 1 / 4 / 2 / 8; height: var(--top); min-height: 560px; display: flex; flex-direction: column; } .star > :not(.film) { position: relative; z-index: 1; }
 .star::after { content: ""; position: absolute; inset: auto 0 0; height: 52%; background: linear-gradient(transparent, rgb(13 10 11 / .86)); }
-.by { margin: 20px 70px 0 22px; font-size: 17px; font-weight: 700; line-height: 1.2; text-shadow: 0 1px 10px rgb(13 10 11 / .6); } .star h1 { margin: auto 22px 14px; } .star h1 img { width: 100%; height: auto; } .line { margin: 0 22px 20px; font-weight: 600; line-height: 1.35; }
+.by { margin: 20px 70px 0 22px; font-size: 17px; font-weight: 700; line-height: 1.2; text-shadow: 0 1px 10px rgb(13 10 11 / .6); } .star h1 { margin: auto 22px 14px; } .star h1 img { width: 100%; height: auto; } .line { margin: 0 22px 20px; font-weight: 600; line-height: 1.35; text-wrap: balance; }
 .star .go { display: grid; grid-template-columns: 1fr 1fr; } .star .btn { padding: 0 10px; font-size: 16px; }
 .star > .still { position: absolute; right: 6px; top: 6px; width: 48px; height: 48px; display: grid; place-items: center; } .still svg { width: 24px; fill: currentColor; filter: drop-shadow(0 1px 6px rgb(13 10 11 / .7)); } .still .i2, .still[aria-pressed=true] .i1 { display: none; } .still[aria-pressed=true] .i2 { display: block; }
 .f1 { grid-area: 1 / 1 / 2 / 4; } .f2 { grid-area: 1 / 8 / 2 / 11; } .f3 { grid-area: 1 / 11 / 2 / 13; } .f1, .f2, .f3 { height: var(--top); min-height: 560px; }
 
 .paper { background: var(--cream); color: var(--ink); padding: clamp(20px, 2.6vw, 44px); display: flex; flex-direction: column; justify-content: space-between; gap: 26px; } .paper :focus-visible { outline-color: var(--ink); box-shadow: 0 0 0 3px var(--cream); }
-.what { grid-area: 2 / 1 / 3 / 6; } .what > p:first-child { font: 400 clamp(32px, 4.1vw, 74px)/.95 var(--poster); } .bill { font-size: clamp(15px, 1.2vw, 20px); font-weight: 700; line-height: 1.5; text-transform: uppercase; letter-spacing: -.01em; } .bill b { font-size: .72em; font-weight: 500; text-transform: none; margin-left: .7em; letter-spacing: 0; } .bill b:first-child { margin-left: 0; }
+.what { grid-area: 2 / 1 / 3 / 6; } .what h2 { font-size: clamp(32px, 4.4vw, 84px); line-height: .95; text-wrap: balance; } .two { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(18px, 2vw, 38px); font-size: clamp(15px, 1.15vw, 20px); font-weight: 600; line-height: 1.4; } .two h3 { margin: 0 0 .35em; font: 700 1em/1.3 Inter, system-ui, sans-serif; text-transform: uppercase; letter-spacing: -.01em; }
 
 .bench { grid-area: 2 / 6 / 3 / 13; height: var(--r2); background: linear-gradient(#e6e8e8, #a9bfcf 60%); color: var(--ink); }
 .shots { position: absolute; inset: 22% 0 0; -webkit-mask: linear-gradient(transparent, #000 26%); mask: linear-gradient(transparent, #000 26%); } .shots img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; opacity: 0; } .shots img.on { opacity: 1; }
@@ -63,9 +74,13 @@ input::-moz-range-track { height: 12px; background: var(--ink); } input::-moz-ra
 .dock .first, .playbar .first { background: var(--key); color: var(--ink); } .dock .second { background: var(--cream); color: var(--ink); }
 
 dialog { border: 0; padding: 0; color: inherit; } dialog::backdrop { background: rgb(8 6 8 / .78); }
-#play { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; background: #07070b; overflow: hidden; } #play[open] { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+#play, #clip { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; background: #07070b; overflow: hidden; } #play[open], #clip[open] { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
 .playbar { display: flex; justify-content: space-between; gap: 8px; padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left)); font-size: 15px; } .playbar > * { min-height: 44px; padding: 0 14px; } @media (max-width: 340px) { .playbar { font-size: 14px; } .playbar > * { padding: 0 9px; } }
 .playroom { position: relative; background: #07070b; } .playroom iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+/* a clip: upright, 9:16, as large as the window allows; the button lies above it, in a wide window beside it, never on the picture. YouTube wants at least 200 px */
+#clip { --all: 100vh; --room: calc(var(--all) - 50px - max(6px, env(safe-area-inset-top))); } #clip [data-close] { background: var(--cream); color: var(--ink); } @supports (height: 1dvh) { #clip { --all: 100dvh; } }
+#clip .playroom { display: grid; place-items: center; background: none; outline: 0; box-shadow: none; } #clip iframe { position: static; height: min(var(--room), 177.78vw); width: max(200px, min(var(--room) * .5625, 100vw)); background: #000; }
+@media (min-aspect-ratio: 1/1) { #clip { --gap: clamp(0px, 5vh - 20px, 28px); --room: calc(var(--all) - 2 * var(--gap)); background: rgb(7 7 11 / .6); } #clip[open] { grid-template: minmax(0, 1fr) / minmax(min-content, 1fr) auto minmax(0, 1fr); } #clip .playbar { align-self: start; justify-self: end; padding-top: max(6px, var(--gap)); } }
 #steam { width: min(440px, calc(100vw - 32px)); padding: 28px; background: var(--cream); color: var(--ink); } #steam h2 { font-size: 40px; margin-bottom: 12px; } #steam .links { margin: 18px 0 8px; gap: 8px; } #steam .links a { padding: 0 8px; font-size: 16px; } #steam [data-close] { min-height: 48px; padding: 0 4px; text-decoration: underline; text-underline-offset: 3px; } #steam :focus-visible { outline-color: var(--ink); box-shadow: none; }
 
 /* the page for wrong addresses */
@@ -73,14 +88,14 @@ dialog { border: 0; padding: 0; color: inherit; } dialog::backdrop { background:
 
 @media (min-width: 701px) and (max-width: 1000px) and (min-height: 501px) {
   .star { grid-column: 1 / 8; } .f1 { grid-column: 8 / 13; } .star, .f1 { height: min(var(--top), 900px); } .f2, .f3 { grid-row: 2; height: 62vw; min-height: 0; } .f2 { grid-column: 1 / 8; } .f3 { grid-column: 8 / 13; }
-  .bench { grid-area: 3 / 1 / 4 / 13; height: 62vw; } .dial h2 { font-size: 5.2vw; } .what { grid-area: 4 / 1 / 5 / 13; gap: 40px; } .what > p:first-child { font-size: 6.4vw; } .f4 { grid-area: 5 / 1 / 6 / 7; } .f5 { grid-area: 5 / 7 / 6 / 13; } .f4, .f5 { height: 74vw; } .follow { grid-area: 6 / 1 / 7 / 13; height: 60vw; } .f6 { grid-area: 7 / 1 / 8 / 13; height: 90vw; } .f7 { grid-area: 8 / 1 / 9 / 6; } .f8 { grid-area: 8 / 6 / 9 / 13; } .f7, .f8 { height: 74vw; } .older { grid-row: 9; } .other { grid-area: 10 / 1 / 11 / 13; height: 76vw; } .wall > .last { grid-row: 11; }
+  .bench { grid-area: 3 / 1 / 4 / 13; height: 62vw; } .dial h2 { font-size: 5.2vw; } .what { grid-area: 4 / 1 / 5 / 13; gap: 40px; } .what h2 { font-size: 6.4vw; } .f4 { grid-area: 5 / 1 / 6 / 7; } .f5 { grid-area: 5 / 7 / 6 / 13; } .f4, .f5 { height: 74vw; } .follow { grid-area: 6 / 1 / 7 / 13; height: 60vw; } .f6 { grid-area: 7 / 1 / 8 / 13; height: 124vw; } .f7 { grid-area: 8 / 1 / 9 / 6; } .f8 { grid-area: 8 / 6 / 9 / 13; } .f7, .f8 { height: 74vw; } .older { grid-row: 9; } .other { grid-area: 10 / 1 / 11 / 13; height: 76vw; } .wall > .last { grid-row: 11; }
 }
 @media (max-width: 480px), (max-width: 700px) and (min-height: 501px) {
   :root { --g: 6px; } html { scroll-snap-type: y proximity; }
   .wall { display: block; padding: 0; } .wall > .poster, .older > .poster { height: 100vh; height: 100svh; min-height: 0; margin: 0 0 var(--g); scroll-snap-align: start; }
-  .t { bottom: 78px; } .t.top { top: max(18px, env(safe-area-inset-top)); }
+  .t { bottom: 78px; } .t.top { top: max(18px, env(safe-area-inset-top)); } .watch { bottom: 78px; } .clip .t:not(.top) { bottom: 140px; } .t.foot { bottom: 78px; } .clip .t.foot { bottom: 140px; }
   .star h1 { margin: auto 20px 12px; } .star h1 img { width: min(100%, 52svh); } .line { margin: 0 20px 18px; font-size: clamp(14px, 4.3vw, 19px); } .star .go { grid-template-columns: 1fr; } .star .btn { min-height: 60px; font-size: 18px; } .lost .star .go { display: grid; }
-  .paper { padding: 26px 20px 84px; } .follow { background-size: auto min(86vw, calc(100svh - 62vw - 195px)); background-position: 50% calc(100% - 142px); } .what > p:first-child { font-size: min(12vw, 7svh); } .bill { font-size: 17px; } .links { flex-wrap: nowrap; } .links a { padding: 0 4px; font-size: 18px; }
+  .paper { padding: 26px 20px 84px; } .follow { background-size: auto min(86vw, calc(100svh - 62vw - 195px)); background-position: 50% calc(100% - 142px); } .what h2 { font-size: min(14vw, 6.6svh); } .two { grid-template-columns: 1fr; gap: 16px; font-size: clamp(15px, 4.3vw, 17px); } .links { flex-wrap: nowrap; } .links a { padding: 0 4px; font-size: 18px; }
   .shots { inset: auto 0 56px; height: min(82vw, 48svh); } .shots img { object-position: 20% 50%; } .shots img:last-child { object-position: 88% 50%; }
   .dial { inset: 20px 20px 70px; grid-template-rows: none; align-content: start; column-gap: 14px; } .dial h2 { font-size: min(15vw, 11svh); } .yet { position: static; grid-column: 1 / -1; justify-self: start; margin-top: 12px; } output { font-size: 26px; margin-top: 8px; } output b { font-size: min(92px, 12svh); } #verdict { font-size: 25px; } .dial input, .ticks { grid-row: auto; }
   .older { display: block; }
@@ -92,10 +107,11 @@ dialog { border: 0; padding: 0; color: inherit; } dialog::backdrop { background:
 @media (max-width: 480px) and (max-height: 740px) and (orientation: portrait) { .star > .film { top: -100px; bottom: 100px; height: auto; } }
 /* a phone held sideways: two posters side by side, the first screen's buttons in sight */
 @media (max-height: 500px) and (min-width: 481px) {
-  .star, .f1, .f2, .f3 { height: var(--top); min-height: 0; } .star { grid-column: 1 / 8; } .f1 { grid-column: 8 / 13; } .f2, .f3 { grid-row: 2; } .f2 { grid-column: 1 / 7; } .f3 { grid-column: 7 / 13; } .f .film > * { object-position: 50% 45%; }
+  .star, .f1, .f2, .f3 { height: var(--top); min-height: 0; } .star { grid-column: 1 / 8; } .f1 { grid-column: 8 / 13; } .f2, .f3 { grid-row: 2; } .f2 { grid-column: 1 / 7; } .f3 { grid-column: 7 / 13; } .f .film > * { object-position: var(--low, 50% 45%); }
   .star h1 { margin-bottom: 8px; } .star h1 img { width: min(270px, 62svh); } .line { font-size: 15px; margin-bottom: 12px; } .star .btn { min-height: 48px; font-size: 15px; } .by { margin-top: 14px; }
-  .bench { grid-area: 3 / 1 / 4 / 13; height: var(--top); } .what { grid-area: 4 / 1 / 5 / 6; } .f4 { grid-area: 4 / 6 / 5 / 13; height: var(--top); } .f5 { grid-area: 5 / 1 / 6 / 7; } .f6 { grid-area: 5 / 7 / 6 / 13; height: var(--top); } .follow { grid-area: 6 / 1 / 7 / 13; height: var(--top); } .f7 { grid-area: 7 / 1 / 8 / 7; } .f8 { grid-area: 7 / 7 / 8 / 13; } .f7, .f8 { height: var(--top); } .older { grid-row: 8; } .other { grid-area: 9 / 1 / 10 / 13; height: auto; min-height: var(--top); } .words { position: relative; left: auto; right: auto; bottom: auto; padding: 60px 24px 24px; } .wall > .last { grid-row: 10; } .dial { bottom: 72px; }
-  .t:not(.top) { bottom: 78px; } .follow { padding-bottom: 82px; background-position: right 5% bottom 150px; }
-  .dial h2 { font-size: 36px; } .what > p:first-child { font-size: 26px; } .dock a { min-height: 46px; }
+  .bench { grid-area: 3 / 1 / 4 / 13; height: var(--top); } .what { grid-area: 4 / 1 / 5 / 7; } .f4 { grid-area: 4 / 7 / 5 / 13; height: var(--top); } .f5 { grid-area: 5 / 1 / 6 / 7; } .f6 { grid-area: 5 / 7 / 6 / 13; height: var(--top); } .follow { grid-area: 6 / 1 / 7 / 13; height: var(--top); } .f7 { grid-area: 7 / 1 / 8 / 7; } .f8 { grid-area: 7 / 7 / 8 / 13; } .f7, .f8 { height: var(--top); } .older { grid-row: 8; } .other { grid-area: 9 / 1 / 10 / 13; height: auto; min-height: var(--top); } .words { position: relative; left: auto; right: auto; bottom: auto; padding: 60px 24px 24px; } .wall > .last { grid-row: 10; } .dial { bottom: 72px; }
+  .t:not(.top) { bottom: 78px; } .watch { bottom: 74px; min-height: 44px; } .clip .t:not(.top) { bottom: 126px; } .f .t { font-size: min(calc(92cqw / var(--w)), calc(29cqh / var(--n))); } .clip .note { margin-top: 8px; } .follow { padding-bottom: 82px; background-position: right 5% bottom 150px; }
+  .dial h2 { font-size: 36px; } .what { padding: 16px; gap: 14px; } .what h2 { font-size: 24px; } .two { gap: 12px; font-size: 13px; line-height: 1.32; } .dock a { min-height: 46px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .dock, .btn { transition: none; } }
+@media (min-width: 1001px) and (max-width: 1240px) { .star .go { grid-template-columns: 1fr; } }
