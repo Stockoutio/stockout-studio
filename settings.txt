@@ -15,6 +15,7 @@ films = loops
 x = https://x.com/stockoutio
 youtube = https://www.youtube.com/@stockoutio
 tiktok = https://www.tiktok.com/@stockoutstudios
+instagram = https://www.instagram.com/stockoutstudio/
 from = stockout.studio
 cursor_steam = https://store.steampowered.com/app/4947120/Scrumbag/
 cursor_itch = https://stockout.itch.io/scrumbag

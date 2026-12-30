@@ -237,7 +237,7 @@ function card() {
   const v = $('reel'), show = () => { if (!$('card').classList.contains('on')) return; if (reel['toilet.webp']) v.poster = reel['toilet.webp']; if (reel['toilet.mp4'] && !CALM.matches) { v.src = reel['toilet.mp4']; v.play().catch(() => {}); } };
   put('p', 'That was the small one. The big one flushes.', box, 'head'); put('p', 'A giant toilet, a mountain, a playground, maps you make yourself. Coming to Steam.');
   const row = put('div', '', box, 'row'); if (web('steam')) { const u = new URL(web('steam')); u.searchParams.set('utm_source', set.from || 'browser'); u.searchParams.set('utm_campaign', 'wishlist'); u.searchParams.set('utm_content', 'browser_game'); link(row, 'Wishlist on Steam', u.href, 1); } else put('span', 'Wishlist on Steam: soon', row, 'soon');
-  const l = [['TikTok', web('tiktok')], ['YouTube', web('youtube')], ['X', web('x')]].filter((x) => x[1]); if (l.length) { put('p', 'Follow the crashes:', box, 'small'); const r = put('div', '', box, 'row'); for (const [t, u] of l) link(r, t, u); }
+  const l = [['TikTok', web('tiktok')], ['Instagram', web('instagram')], ['YouTube', web('youtube')], ['X', web('x')]].filter((x) => x[1]); if (l.length) { put('p', 'Follow the crashes:', box, 'small'); const r = put('div', '', box, 'row'); for (const [t, u] of l) link(r, t, u); }
   cardAt = performance.now(); $('card').classList.add('on'); body.classList.add('carded'); show(); film().then(show).catch(() => {});
 }
 function shut() { const c = $('card'); if (!c.classList.contains('on')) return; c.classList.remove('on'); body.classList.remove('carded'); $('reel').pause(); }
