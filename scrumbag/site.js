@@ -486,7 +486,7 @@
           fok.innerHTML = "REPORT FILED.<br />HR has logged your incident. Thanks for the labor.";
           confetti(window.innerWidth / 2, window.innerHeight * 0.5);
         } else {
-          fok.innerHTML = "COULDN'T REACH HR &mdash; email it directly: <a href='mailto:stockoutgames@pm.me?subject=SCRUMBAG%20alpha%20feedback'>stockoutgames@pm.me</a>";
+          fok.innerHTML = "COULDN'T REACH HR &mdash; email it directly: <a href='mailto:stockoutgames@pm.me?subject=SCRUMBAG%20feedback'>stockoutgames@pm.me</a>";
         }
         if (fok.focus) fok.focus();
       });
@@ -494,7 +494,7 @@
   }
   function sendFeedback(message, email) {
     if (!WEB3FORMS_KEY || WEB3FORMS_KEY === 'YOUR-ACCESS-KEY-HERE') return Promise.resolve(false);
-    var payload = { access_key: WEB3FORMS_KEY, subject: 'SCRUMBAG alpha feedback', from_name: 'stockout.studio', message: message, source: 'alpha-feedback' };
+    var payload = { access_key: WEB3FORMS_KEY, subject: 'SCRUMBAG feedback', from_name: 'stockout.studio', message: message, source: 'alpha-feedback' };
     if (email) payload.email = email;
     return fetch('https://api.web3forms.com/submit', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },

@@ -18,6 +18,23 @@
   };
   fetch('/settings.txt', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw 0; return r.text(); }).then((t) => { for (const l of t.split(/\r?\n/)) { const m = l.match(/^\s*(\w+)\s*=\s*(\S+)\s*$/); if (m) set[m[1].toLowerCase()] = m[2]; } links(); switches(); }).catch(() => {}).then(() => { told = true; look(); });      // no film before the switches are known
 
+  // the drawn ending: the picture stands there from the start. When it comes near, the same file is laid into the page itself, because only then can its parts move: the dotted line draws itself once, the wheel bobs, the smoke breathes. "Stop the films" and a visitor who asked for less motion keep all of it still
+  const scene = document.querySelector('.scene'), way = () => scene.querySelector('#flight-path'); let laid = '';
+  const lay = () => {
+    const i = scene.querySelector('img'), src = i.currentSrc; if (!src || laid === src || !seen(scene, innerHeight)) return;
+    if (halt) { const s = scene.querySelector('svg'); if (s) { s.remove(); i.style.opacity = ''; laid = ''; } return; } laid = src;      // stopped, and then the phone was turned: the plain picture knows which drawing fits
+    fetch(src).then((r) => { if (!r.ok) throw 0; return r.text(); }).then((t) => {
+      if (laid !== src) return;      // the phone was turned meanwhile: the other drawing is on its way or there already
+      const s = new DOMParser().parseFromString(t, 'image/svg+xml').documentElement, was = scene.querySelector('svg'); if (s.nodeName !== 'svg' || !s.querySelector('#flight-path')) return;
+      s.setAttribute('aria-hidden', 'true'); s.setAttribute('preserveAspectRatio', 'xMaxYMin slice'); if (was) was.remove(); scene.classList.remove('go'); scene.append(document.adoptNode(s)); way().style.opacity = 0; i.style.opacity = 0; move();
+    }).catch(() => {});      // no line: the still picture is a good ending, the next turn tries again
+  };
+  const move = () => {
+    const l = way(), on = scene.classList; if (!l) return; on.toggle('rest', halt || busy() || !seen(scene, 0)); if (halt) l.style.opacity = ''; if (halt || on.contains('go') || !seen(scene, -innerHeight * .3)) return;
+    on.add('go'); const all = l.getAttribute('stroke-dasharray'), [a, b] = all.split(' ').map(Number), L = l.getTotalLength(), n = Math.ceil(L / (a + b)); let k = 0; l.setAttribute('stroke-dasharray', '0 ' + L); l.style.opacity = '';
+    const t = setInterval(() => { if (++k < n && !halt) l.setAttribute('stroke-dasharray', `${a} ${b} `.repeat(k) + '0 ' + L); else { l.setAttribute('stroke-dasharray', all); clearInterval(t); } }, 70);
+  };
+
   // films run only while they are in sight, the bar comes when the page's own buttons are gone. Asked by the watcher, by scrolling, by a lifted finger and once a second: if one sleeps, the next sees to it.
   const seen = (e, m) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.bottom > -m && r.top < innerHeight + m && r.right > -m && r.left < innerWidth + m; };
   const run = (v) => { if (halt || !told || busy()) return; if (!v.src) v.src = v.dataset.src; if (v.paused) v.play().then(() => v.classList.add('on')).catch(() => {}); };
@@ -26,10 +43,10 @@
     for (const v of films) if (seen(v, -8)) { if (moved || !v.closest('.late')) run(v); } else if (!v.paused) v.pause();
     // where the bar does not fill the width (tablet, phone held sideways) it also makes way for the Follow buttons
     const under = dock.offsetWidth < innerWidth - 2 && ways.some((a) => { const r = a.getBoundingClientRect(); return r.top < innerHeight - 8 && r.bottom > innerHeight - 88; });
-    dock.classList.toggle('on', !under && !own.some((o) => seen(o, 0)));
+    dock.classList.toggle('on', !under && !own.some((o) => seen(o, 0))); lay(); move();
   };
   const show = () => knob.setAttribute('aria-pressed', halt); show();
-  knob.addEventListener('click', () => { halt = !halt; show(); if (halt) films.forEach((v) => v.pause()); else look(); });
+  knob.addEventListener('click', () => { halt = !halt; show(); if (halt) { films.forEach((v) => v.pause()); move(); } else look(); });
   films.forEach((v) => { v.muted = true; v.closest('.poster').addEventListener('pointerenter', () => run(v)); });
   if ('IntersectionObserver' in window) { const io = new IntersectionObserver(look, { threshold: [0, .2] }); films.concat(own).forEach((e) => io.observe(e)); }
   for (const e of ['scroll', 'resize', 'touchend', 'pageshow']) addEventListener(e, look, { passive: true });
