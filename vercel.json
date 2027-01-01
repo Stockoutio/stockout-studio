@@ -3,13 +3,13 @@
   "trailingSlash": true,
   "redirects": [
     {
-      "source": "/media/:path*",
-      "destination": "/scrumbag/media/:path*",
+      "source": "/scrumbag",
+      "destination": "https://store.steampowered.com/app/4947120/Scrumbag/",
       "permanent": false
     },
     {
-      "source": "/og-image.jpg",
-      "destination": "/scrumbag/og-image.jpg",
+      "source": "/scrumbag/(.*)",
+      "destination": "https://store.steampowered.com/app/4947120/Scrumbag/",
       "permanent": false
     }
   ]
